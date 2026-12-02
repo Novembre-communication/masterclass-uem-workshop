@@ -1,0 +1,1423 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masterclass UEM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#000;--s1:#0f1114;--s2:#171a1f;--s3:#20242a;--ln:#2a2f37;
+  --tx:#fff;--tx2:#c9ced6;--mu:#7d8590;
+  --ac:#3b8cff;--ok:#8cc63f;--no:#ff453a;--yel:#ffd60a;
+  --f:"Poppins",system-ui,sans-serif;--serif:"Poppins",system-ui,sans-serif;--mono:"Poppins",system-ui,sans-serif;
+  --s:1;--ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-synthesis-style:none}
+html,body{height:100%;background:#000;color:var(--tx);font-family:var(--f);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block;max-width:100%}
+
+/* ---------- Scène ---------- */
+.stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;transform:scale(var(--s))}
+.slide{position:absolute;inset:0;background:var(--bg);padding:150px 150px 120px;display:flex;flex-direction:column;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .45s var(--ease),visibility 0s .45s}
+.slide.on{opacity:1;visibility:visible;transition:opacity .45s var(--ease)}
+.slide .notes{display:none}
+.rv{opacity:0;transform:translateY(28px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:calc(var(--d,0) * 90ms + 120ms)}
+.slide.on .rv{opacity:1;transform:none}
+.frag{opacity:0;transform:translateY(16px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.frag.shown,.allfrags .frag{opacity:1;transform:none}
+
+/* ---------- HUD (barre de progression façon cours) ---------- */
+#hud{pointer-events:none;z-index:5}
+#hud .bar{position:absolute;left:150px;right:150px;top:56px;display:flex;gap:8px;height:6px}
+#hud .seg{position:relative;height:100%;background:#22262c;border-radius:6px;overflow:hidden}
+#hud .seg i{position:absolute;inset:0;width:0;background:#fff;border-radius:6px;transition:width .5s var(--ease)}
+#hud .seg.done i{width:100%;background:#5b616a}
+#hud .seg.cur i{background:var(--ok)}
+#hud .seg.pause{background:repeating-linear-gradient(90deg,#22262c 0 6px,transparent 6px 10px)}
+#hud .lbl{position:absolute;left:150px;right:150px;top:78px;display:flex;justify-content:space-between;font:500 20px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+#hud .lbl b{color:var(--tx2);font-weight:500}
+#hud.hide{opacity:0}
+#hud{transition:opacity .3s}
+
+/* ---------- Typo ---------- */
+.kicker{font:500 24px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.kicker.g{color:var(--ok)}.kicker.b{color:var(--ac)}
+h1{font:900 132px/.95 var(--f);letter-spacing:-.02em;text-transform:uppercase}
+h1,h2,h3{text-wrap:balance}p,li,.lead,.it{text-wrap:pretty}
+h2{font:800 78px/1.02 var(--f);letter-spacing:-.015em;text-transform:uppercase}
+h3{font:700 40px/1.15 var(--f)}
+.it{font:italic 300 54px/1.25 var(--serif);color:var(--tx)}
+.it.s{font-size:40px}
+.lead{font:400 38px/1.45 var(--f);color:var(--tx2);max-width:1300px}
+p,li{font:400 34px/1.45 var(--f);color:var(--tx2)}
+.mu{color:var(--mu)}
+.small{font-size:26px}
+.mono{font-family:var(--mono)}
+b,strong{color:var(--tx);font-weight:700}
+.hl-g{color:var(--ok)}.hl-b{color:var(--ac)}.hl-r{color:var(--no)}
+.circled{position:relative;white-space:nowrap}
+.circled::after{content:"";position:absolute;left:-14%;top:-22%;width:128%;height:150%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 80' preserveAspectRatio='none'%3E%3Cpath d='M150 10C110 2 40 4 14 22C-6 37 10 62 60 72C110 80 178 70 192 48C204 28 176 10 120 8' fill='none' stroke='%238cc63f' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none}
+
+/* ---------- Layout ---------- */
+.center{align-items:center;justify-content:center;text-align:center}
+.vc{justify-content:center}
+.row{display:flex;gap:40px;align-items:center}
+.col{display:flex;flex-direction:column;gap:28px}
+.grow{flex:1}
+.g2,.g3,.g4,.g5{display:grid;gap:32px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tight .card{padding:32px 34px}.tight .card h3{font-size:33px}.tight .card p{font-size:26px}
+.steps.sm{gap:22px}.steps.sm li{font-size:31px;gap:24px}.steps.sm li::before{width:52px;height:52px;font-size:26px}.steps.sm small{font-size:22px}
+.mt1{margin-top:20px}.mt2{margin-top:40px}.mt3{margin-top:64px}.mt4{margin-top:96px}
+.split{display:grid;grid-template-columns:1.1fr .9fr;gap:90px;align-items:center;flex:1}
+.split.r{grid-template-columns:.9fr 1.1fr}
+
+/* ---------- Composants ---------- */
+.pill{display:inline-flex;align-items:center;gap:14px;border:3px solid #fff;border-radius:999px;padding:14px 50px;font:800 34px var(--f);letter-spacing:.03em;text-transform:uppercase;align-self:flex-start}
+.center .pill{align-self:center}
+.pill.g{border-color:var(--ok);color:var(--ok)}.pill.b{border-color:var(--ac);color:var(--ac)}.pill.y{border-color:var(--yel);color:var(--yel)}
+.pill.sm{font-size:22px;padding:8px 26px;border-width:2px}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:28px;padding:44px}
+.card h3{margin-bottom:12px}
+.card p{font-size:30px}
+.tag{display:inline-block;font:500 20px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:18px}
+
+.steps{list-style:none;display:flex;flex-direction:column;gap:34px;counter-reset:st}
+.steps li{display:flex;gap:34px;align-items:center;font-size:38px;color:var(--tx)}
+.steps li::before{counter-increment:st;content:counter(st);flex:none;width:64px;height:64px;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;font:600 26px var(--f)}
+.steps.g li::before{border-color:var(--ok);color:var(--ok)}
+.steps small{display:block;font-size:26px;color:var(--mu);margin-top:4px}
+
+.check{list-style:none;display:flex;flex-direction:column;gap:22px}
+.check li{display:grid;grid-template-columns:38px 1fr;column-gap:24px;align-items:start;font-size:32px;color:var(--tx);cursor:pointer;user-select:none}
+.check li::before{content:"";flex:none;width:38px;height:38px;margin-top:4px;border:2px solid var(--mu);border-radius:10px;transition:.2s}
+.check li.done::before{background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/80% no-repeat;border-color:var(--ok)}
+.check li.done{color:var(--mu)}
+.check small{grid-column:2;display:block;font-size:24px;color:var(--mu);margin-top:2px}
+.check.cols{display:grid;grid-template-columns:1fr 1fr;gap:26px 70px}
+
+.dolist{list-style:none;display:flex;flex-direction:column;gap:20px}
+.dolist li{display:flex;gap:22px;font-size:31px;color:var(--tx)}
+.dolist.sm li{font-size:27px}
+.dolist li::before{flex:none;font:700 30px var(--f);width:36px}
+.dolist.ok li::before{content:"✓";color:var(--ok)}
+.dolist.no li::before{content:"✕";color:var(--no)}
+
+.retenir{list-style:none;display:flex;flex-direction:column;gap:30px}
+.retenir li{display:flex;gap:30px;align-items:center;font-size:40px;color:var(--tx);padding-bottom:30px;border-bottom:1px solid var(--ln)}
+.retenir li:last-child{border:0}
+.retenir li::before{content:"";flex:none;width:44px;height:44px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat}
+
+.big-num{font:900 300px/.85 var(--f);letter-spacing:-.04em}
+.outline{font-family:var(--f);font-weight:800;color:transparent;-webkit-text-stroke:3px #fff;letter-spacing:-.04em}
+.photo{border-radius:28px;overflow:hidden;background:#111;position:relative}
+.photo img{width:100%;height:100%;object-fit:cover}
+.photo .cap{position:absolute;left:0;right:0;bottom:0;padding:60px 28px 24px;background:linear-gradient(transparent,rgba(0,0,0,.85));font:600 28px var(--f)}
+.photo .cap small{display:block;font:400 22px var(--f);color:var(--tx2)}
+.alert{display:flex;gap:28px;align-items:flex-start;border:2px solid var(--yel);border-radius:24px;padding:30px 38px}
+.alert p{font-size:30px;color:var(--tx)}
+.alert::before{content:"!";flex:none;width:44px;height:44px;border-radius:50%;background:var(--yel);color:#000;display:grid;place-items:center;font:900 28px var(--f)}
+.path{font:500 30px var(--mono);color:var(--tx);background:var(--s2);border:1px solid var(--ln);border-radius:14px;padding:16px 24px;display:inline-block}
+.dots{display:flex;gap:16px}.dots i{width:34px;height:34px;border-radius:50%;background:#fff}
+
+/* ---------- Wifi ---------- */
+.wifi{justify-content:center;gap:70px}
+.wifi .wf{display:grid;grid-template-columns:1fr 1fr;gap:60px}
+.wifi .wf>div{border-top:3px solid #fff;padding-top:30px}
+.wifi .wv{font:800 80px/1.05 var(--f);letter-spacing:-.01em;white-space:nowrap}
+
+/* ---------- Intercalaires ---------- */
+.chap{display:grid;grid-template-columns:auto 1fr;gap:110px;align-items:center;flex:1}
+.chap .big-num{font-size:380px}
+.chap .meta{display:none;gap:36px;margin-top:44px;font:500 26px var(--mono);color:var(--mu);letter-spacing:.06em}
+.chap .meta b{color:var(--ok);font-weight:500}
+.chap .in{margin-top:44px;border-top:1px solid var(--ln);padding-top:36px}
+.chap .in ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:16px 50px}
+.chap .in li{font-size:30px;color:var(--tx2);display:flex;gap:16px}
+.chap .in li::before{content:"→";color:var(--ok)}
+.part{justify-content:center;align-items:center;text-align:center}
+.part .pn{font:italic 300 72px var(--serif);color:var(--mu)}
+.part h1{font-size:190px}
+.part .chl{display:flex;gap:28px;margin-top:70px}
+.part .chl div{flex:1;border-top:3px solid #fff;padding-top:24px}
+.part .chl span{display:block;font:500 22px var(--mono);color:var(--mu);letter-spacing:.08em}
+.part .chl b{display:block;font:700 32px/1.2 var(--f);margin-top:10px}
+
+/* ---------- Chrono ---------- */
+.timer{background:var(--s1);border:2px solid var(--ln);border-radius:36px;padding:50px 56px;text-align:center;cursor:pointer;user-select:none;position:relative;overflow:hidden;transition:border-color .3s}
+.timer .t-lbl{font:500 22px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.timer .t-d{font:500 190px/1 var(--mono);letter-spacing:-.04em;margin:20px 0 26px;font-variant-numeric:tabular-nums}
+.timer .t-bar{height:10px;background:var(--s3);border-radius:10px;overflow:hidden}
+.timer .t-bar i{display:block;height:100%;width:100%;background:var(--ok);transform-origin:left;transition:transform .3s linear}
+.timer .t-h{font:400 22px var(--f);color:var(--mu);margin-top:22px}
+.timer.run{border-color:var(--ok)}
+.timer.run .t-h::after{content:" · en cours"}
+.timer.warn .t-bar i{background:var(--yel)}
+.timer.end{border-color:var(--no);animation:pulse 1s infinite}
+.timer.end .t-d{color:var(--no)}
+.timer.xl .t-d{font-size:290px}
+@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(255,69,58,.18)}}
+
+/* ---------- Quiz ---------- */
+.quiz .opts{display:flex;flex-direction:column;gap:22px;margin-top:56px}
+.quiz .opt{display:flex;gap:30px;align-items:center;text-align:left;border:2px solid var(--ln);border-radius:24px;padding:28px 36px;font:500 36px/1.3 var(--f);color:var(--tx);transition:.3s}
+.quiz .opt span{flex:none;width:58px;height:58px;border-radius:50%;border:2px solid var(--mu);display:grid;place-items:center;font:700 26px var(--f);color:var(--mu)}
+.quiz .opt.sel{border-color:var(--ac);background:rgba(59,140,255,.1)}
+.quiz.revealed .opt.good{border-color:var(--ok);background:rgba(140,198,63,.13)}
+.quiz.revealed .opt.good span{background:var(--ok);border-color:var(--ok);color:#000}
+.quiz.revealed .opt:not(.good){opacity:.35}
+.quiz .explain{margin-top:40px;opacity:0;transform:translateY(10px);transition:.4s;font-size:32px;color:var(--tx);display:flex;gap:20px}
+.quiz .explain::before{content:"→";color:var(--ok)}
+.quiz.revealed .explain{opacity:1;transform:none}
+
+/* Scroll ou stop */
+.ss{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;flex:1;margin-top:50px}
+.ss .it-c{position:relative;border-radius:26px;overflow:hidden;cursor:pointer;background:#111}
+.ss img{width:100%;height:100%;object-fit:cover;transition:.4s}
+.ss .v{position:absolute;inset:auto 0 0 0;padding:26px;background:linear-gradient(transparent,rgba(0,0,0,.92) 35%);opacity:0;transform:translateY(20px);transition:.4s var(--ease)}
+.ss .v b{display:inline-block;font:800 30px var(--f);padding:6px 18px;border-radius:999px;margin-bottom:12px}
+.ss .stop b{background:var(--ok);color:#000}.ss .scroll b{background:var(--no);color:#fff}
+.ss .v p{font-size:24px;line-height:1.35;color:#fff}
+.ss .it-c.ans .v,.ss.revealed .v{opacity:1;transform:none}
+.ss .num{position:absolute;top:20px;left:20px;width:56px;height:56px;border-radius:50%;background:#000;border:2px solid #fff;display:grid;place-items:center;font:700 26px var(--f)}
+
+/* ---------- Téléphone / CapCut ---------- */
+.phone{position:relative;width:380px;height:780px;border-radius:62px;border:3px solid #3a3d42;background:#000;padding:14px;flex:none;box-shadow:0 40px 120px rgba(0,0,0,.6),inset 0 0 0 2px #111}
+.phone::before{content:"";position:absolute;top:26px;left:50%;width:110px;height:32px;margin-left:-55px;border-radius:20px;background:#000;z-index:3}
+.phone .scr{position:relative;width:100%;height:100%;border-radius:48px;overflow:hidden;background:#0b0b0c}
+.phone video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:2}
+.phone.has-video video{display:block}
+.cc{position:absolute;inset:0;display:flex;flex-direction:column;font-family:-apple-system,"SF Pro Text",var(--f)}
+.cc .top{height:76px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 22px 8px;font-size:15px;color:#ddd}
+.cc .top .exp{background:#fff;color:#000;border-radius:6px;padding:3px 10px;font-weight:600;font-size:13px}
+.cc .pv{position:relative;flex:1;margin:6px 34px;background:#111 center/cover no-repeat;border-radius:4px}
+.cc .pv .txt{position:absolute;left:8%;right:8%;top:16%;text-align:center;font:800 20px var(--f);color:#fff;text-shadow:0 2px 8px #000}
+.cc .pv .sub{position:absolute;left:8%;right:8%;bottom:20%;text-align:center;font:700 15px var(--f);color:#fff;background:rgba(0,0,0,.55);padding:4px 6px;border-radius:4px}
+.cc .ctr{display:flex;justify-content:space-between;padding:8px 18px;font:500 12px var(--mono);color:#999}
+.cc .tl{position:relative;height:150px;padding:10px 0 0 120px;background:#121212;overflow:hidden}
+.cc .tl::after{content:"";position:absolute;left:150px;top:0;bottom:0;width:2px;background:#fff;z-index:2}
+.cc .trk{display:flex;gap:3px;height:42px;margin-bottom:8px}
+.cc .trk i{display:block;height:100%;border-radius:5px;background:#333 center/cover;flex:none}
+.cc .trk.sel i:first-child{outline:3px solid #fff}
+.cc .trk.au{height:22px}.cc .trk.au i{background:repeating-linear-gradient(90deg,#1f6f53 0 3px,#2a9d73 3px 5px)}
+.cc .trk.tx{height:20px}.cc .trk.tx i{background:#b8862b}
+.cc .trk .beat{background:transparent!important;width:6px!important;height:6px!important;border-radius:50%;background:var(--yel)!important;align-self:flex-end}
+.cc .tools{display:flex;justify-content:space-around;padding:14px 6px 30px;background:#0b0b0c;border-top:1px solid #1c1c1c}
+.cc .tools span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#aaa}
+.cc .tools span::before{content:"";width:26px;height:26px;border-radius:8px;border:2px solid #777}
+.cc .tools span.on{color:#fff}.cc .tools span.on::before{border-color:var(--ok);background:rgba(140,198,63,.25)}
+.phone .badge{position:absolute;right:-30px;top:120px;z-index:4;background:var(--ok);color:#000;font:800 24px var(--f);padding:12px 24px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.phone .slot{display:none;position:absolute;left:14px;right:14px;bottom:-56px;text-align:center;font:400 18px var(--mono);color:#555}
+.phone.has-video .slot{display:none}
+
+.laptop{width:640px}
+.laptop .sc{aspect-ratio:16/10;border:3px solid #3a3d42;border-radius:22px 22px 0 0;padding:14px;background:#000}
+.laptop .sc div{width:100%;height:100%;border-radius:6px;background:#111 center/cover}
+.laptop .base{height:24px;background:#2a2d31;border-radius:0 0 22px 22px;margin:0 -40px}
+
+/* Formats */
+.fmt{display:flex;align-items:flex-end;gap:60px;justify-content:center;flex:1}
+.fmt .f{display:flex;flex-direction:column;align-items:center;gap:22px}
+.fmt .box{border:3px solid #fff;border-radius:16px;display:grid;place-items:center;font:800 40px var(--f)}
+.fmt .f.main .box{border-color:var(--ok);color:var(--ok);background:rgba(140,198,63,.08)}
+.fmt .f b{font:700 30px var(--f)}
+.fmt .f small{font:400 24px var(--f);color:var(--mu);text-align:center;line-height:1.35}
+
+/* Safe zone */
+.safe{position:relative;width:390px;height:694px;border-radius:30px;overflow:hidden;flex:none}
+.safe img{width:100%;height:100%;object-fit:cover}
+.safe .z{position:absolute;left:0;right:0;background:rgba(255,69,58,.45);display:grid;place-items:center;font:700 20px var(--mono);color:#fff;letter-spacing:.06em}
+.safe .z.t{top:0;height:14%}.safe .z.b{bottom:0;height:22%}.safe .z.r{top:40%;bottom:22%;left:auto;width:15%;height:auto;writing-mode:vertical-rl}
+
+/* Lumière */
+.light .card{padding:30px;display:flex;flex-direction:column;gap:20px}
+.light svg{width:100%;height:auto;background:var(--s2);border-radius:18px}
+.light .res{display:flex;gap:16px;align-items:center;font:700 32px var(--f)}
+.light .res i{font-style:normal;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:24px}
+.light .ko i{background:var(--no)}.light .mid i{background:var(--yel);color:#000}.light .okk i{background:var(--ok);color:#000}
+
+/* 5 plans */
+.plans .p{display:flex;flex-direction:column;gap:22px}
+.plans .photo{aspect-ratio:9/14}
+.plans .p b{font:800 34px var(--f);text-transform:uppercase}
+.plans .p span{font:italic 300 26px/1.2 var(--serif);color:var(--tx2)}
+.plans .n{font:500 22px var(--mono);color:var(--ok);letter-spacing:.1em}
+
+/* Timeline durée */
+.tline{display:flex;flex-direction:column;gap:30px;margin-top:70px}
+.tline .tr{display:flex;align-items:center;gap:30px}
+.tline .tr>span{width:300px;font:600 30px var(--f)}
+.tline .bk{height:90px;border-radius:16px;display:flex;overflow:hidden;flex:1}
+.tline .bk i{display:grid;place-items:center;font:500 24px var(--mono);font-style:normal}
+.tline .bk .x{background:repeating-linear-gradient(45deg,#1b1e23 0 12px,#14161a 12px 24px);color:var(--mu)}
+.tline .bk .k{background:var(--ok);color:#000;font-weight:700}
+
+/* Missions / tirage / vote */
+.mis .card{display:flex;flex-direction:column;gap:18px;position:relative}
+.mis .mn{font:800 80px/1 var(--f);letter-spacing:-.03em;color:var(--ok)}
+.mis .who{margin-top:auto;padding-top:24px;border-top:1px solid var(--ln);font:600 30px var(--f);color:var(--ok);min-height:70px}
+.btn{display:inline-flex;align-items:center;gap:14px;background:#fff;color:#000;font:800 28px var(--f);padding:22px 44px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em}
+.btn.ghost{background:none;color:var(--mu);border:2px solid var(--ln)}
+.bingo{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;flex:1}
+.bingo button{border:2px solid var(--ln);border-radius:22px;font:600 32px/1.25 var(--f);padding:20px;color:var(--tx);background:var(--s1);transition:.25s;text-align:center}
+.bingo button small{display:block;font:400 22px var(--f);color:var(--mu);margin-top:8px}
+.bingo button.done{background:var(--ok);border-color:var(--ok);color:#000}
+.bingo button.done small{color:#1e3010}
+.vids{display:grid;gap:36px;flex:1;margin-top:40px;width:100%;align-items:center;justify-items:center}
+.vids .vc{display:flex;flex-direction:column;align-items:center;gap:18px;height:100%;max-height:640px;width:100%}
+.vids .vf{position:relative;flex:1;aspect-ratio:9/16;max-width:100%;border-radius:22px;overflow:hidden;background:#141416;border:1px solid var(--ln)}
+.vids video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.vids .vf .ph{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:20px;font:500 18px var(--mono);color:var(--mu)}
+.vids .vf.missing video{display:none}.vids .vf.missing .ph{display:grid}
+.vids b{font:700 30px var(--f)}
+.kit{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px;flex:1}
+.kc{display:flex;flex-direction:column;gap:12px;background:var(--card,#141416);border:1px solid var(--ln);border-radius:24px;padding:22px}
+.kc .ki{position:relative;background:#fff;border-radius:16px;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;margin-bottom:6px}
+.kc .ki img{width:86%;height:86%;object-fit:contain}
+.kc .kx{position:absolute;top:12px;left:12px;background:var(--ok);color:#000;font:700 18px var(--f);padding:4px 12px;border-radius:999px}
+.kc h3{font-size:30px;line-height:1.15}
+.kc p{font-size:21px;line-height:1.35;color:var(--tx2)}
+.kc .kr{margin-top:auto;display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-top:10px;border-top:1px solid var(--ln)}
+.kc .kr span{font:500 16px var(--mono);color:var(--mu)}
+.kc .kr b{font:800 30px var(--f);color:var(--ok);white-space:nowrap}
+.vote{display:grid;grid-template-columns:repeat(3,1fr);gap:48px;flex:1;margin-top:60px;width:100%;align-self:stretch}
+.vote .card{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
+.vote .vw{font:700 34px/1.2 var(--f);margin-top:14px;min-height:41px}
+.vote .cnt{font:900 220px/1 var(--f);font-variant-numeric:tabular-nums}
+.vote .ctl{display:flex;gap:20px}
+.vote .ctl button{width:84px;height:84px;border-radius:50%;border:2px solid var(--ln);font:600 44px var(--f)}
+.vote .card.lead{border-color:var(--ok)}
+.vote .card.lead .cnt{color:var(--ok)}
+
+/* Programme */
+.prog{display:grid;grid-template-columns:1fr 1fr;gap:70px;margin-top:60px;flex:1}
+.prog h3{font:italic 300 40px var(--serif);margin-bottom:26px;display:flex;justify-content:space-between;align-items:baseline}
+.prog h3 small{font:500 22px var(--mono);color:var(--mu);font-style:normal}
+.prog ol{list-style:none;display:flex;flex-direction:column}
+.prog li{display:grid;grid-template-columns:110px 1fr;align-items:baseline;gap:10px;padding:22px 0;border-bottom:1px solid var(--ln);font-size:32px;color:var(--tx)}
+.prog li .h{font:500 26px var(--mono);color:var(--mu)}
+.prog li .c{font:500 24px var(--mono);color:var(--ok)}
+.prog li .d{font:400 24px var(--mono);color:var(--mu)}
+.prog .px{margin-top:22px;font:500 24px var(--mono);color:var(--mu);display:flex;gap:16px;align-items:center}
+.prog .px::before{content:"";width:22px;height:2px;background:var(--mu)}
+
+/* Sommaire / écran noir / aide */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.94);display:none;padding:6vh 8vw;overflow:auto}
+.ov.open{display:block}
+.ov h2{font-size:clamp(28px,3vw,54px);margin-bottom:3vh}
+.ov .som{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.ov .som button{text-align:left;border:1px solid var(--ln);border-radius:18px;padding:22px;background:var(--s1);display:flex;flex-direction:column;gap:6px}
+.ov .som button:hover,.ov .som button.cur{border-color:var(--ok)}
+.ov .som span{font:500 13px var(--mono);color:var(--mu);letter-spacing:.08em;text-transform:uppercase}
+.ov .som b{font:700 20px var(--f)}
+.ov .keys{margin-top:5vh;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 30px;font:400 16px var(--f);color:var(--tx2)}
+.ov kbd{display:inline-block;min-width:34px;text-align:center;font:500 14px var(--mono);border:1px solid var(--ln);border-radius:6px;padding:3px 8px;margin-right:10px;color:#fff}
+#black{position:fixed;inset:0;background:#000;z-index:60;display:none}
+#black.on{display:block}
+#hint{position:fixed;right:18px;bottom:14px;z-index:40;font:400 13px var(--mono);color:#555;transition:opacity 1s}
+
+/* ---------- Vue présentateur ---------- */
+body.presenter #deckwrap,body.presenter #hint{display:none}
+#pv{display:none}
+body.presenter #pv{display:grid;position:fixed;inset:0;grid-template-columns:1.5fr 1fr;grid-template-rows:auto 1fr auto;gap:20px;padding:20px;background:#0a0b0d;font-family:var(--f)}
+#pv .ph{grid-column:1/-1;display:flex;gap:30px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--ln);padding-bottom:16px}
+#pv .ck{font:500 46px var(--mono)}
+#pv .el{font:500 30px var(--mono);color:var(--tx2)}
+#pv .stat{font:600 18px var(--f);padding:8px 16px;border-radius:999px;background:var(--s2)}
+#pv .stat.ok{background:rgba(140,198,63,.2);color:var(--ok)}#pv .stat.late{background:rgba(255,69,58,.2);color:var(--no)}#pv .stat.early{background:rgba(59,140,255,.2);color:var(--ac)}
+#pv .plan{font:400 16px var(--mono);color:var(--mu)}
+#pv .box{position:relative;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--ln)}
+#pv .box .lab{position:absolute;left:12px;top:10px;z-index:3;font:500 13px var(--mono);color:var(--mu);letter-spacing:.1em;text-transform:uppercase;background:rgba(0,0,0,.7);padding:4px 8px;border-radius:6px}
+#pv .cur{aspect-ratio:16/9;align-self:start}
+#pv .right{display:flex;flex-direction:column;gap:20px;min-height:0}
+#pv .nxt{aspect-ratio:16/9;flex:none}
+#pv .clone{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+#pv .clone .slide{opacity:1;visibility:visible}
+#pv .clone .rv{opacity:1;transform:none;transition:none}
+#pv .nt{flex:1;overflow:auto;background:var(--s1);border:1px solid var(--ln);border-radius:12px;padding:22px 26px}
+#pv .nt h4{font:500 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin-bottom:12px}
+#pv .nt p,#pv .nt li{font-size:21px;line-height:1.5;color:#e7eaee;margin-bottom:10px}
+#pv .nt ul{padding-left:22px}
+#pv .nt b{color:var(--ok)}
+#pv .pf{grid-column:1/-1;display:flex;gap:14px;align-items:center}
+#pv .pf button{border:1px solid var(--ln);border-radius:10px;padding:12px 20px;font:600 16px var(--f);background:var(--s1)}
+#pv .pf .tm{margin-left:auto;font:500 26px var(--mono)}
+#pv .pf .pos{font:500 18px var(--mono);color:var(--mu)}
+</style>
+</head>
+<body>
+
+<div id="deckwrap">
+<div class="stage" id="stage">
+
+<!-- ====================================================== ACCUEIL -->
+<section class="slide" data-ch="c0" data-title="Couverture" style="padding:0;background:#000">
+  <div class="rv" style="--d:1;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff">
+    <div style="font:500 22px var(--mono);color:#8a8a8f;letter-spacing:.28em">UEM × NOVEMBRE</div>
+    <div style="font:800 170px/1 var(--f);letter-spacing:.02em;margin-top:64px">WORKSHOP</div>
+    <div style="font:500 44px/1.2 var(--f);color:#d1d1d6;letter-spacing:.08em;margin-top:28px">CAPTATION ET MONTAGE</div>
+    <div style="font:500 22px var(--mono);color:#8a8a8f;margin-top:64px;letter-spacing:.2em">LUNDI 30 NOVEMBRE 2026</div>
+  </div>
+  <aside class="notes">
+    <p>Slide affichée pendant l'arrivée et le café.</p>
+    <p><b>P</b> ouvre la vue présentateur dans une autre fenêtre (à mettre sur ton écran, la fenêtre principale sur le projecteur, puis <b>F</b> pour le plein écran).</p>
+    <p>Le chrono de séance démarre à la première slide suivante.</p>
+  </aside>
+</section>
+
+<section class="slide" data-ch="c0" data-title="Bonjour">
+  <span class="kicker rv">Tour de table</span>
+  <div class="split" style="grid-template-columns:1.3fr .7fr">
+    <div>
+      <h2 class="rv" style="--d:1">Avez-vous déjà fait<br>de la captation&nbsp;?</h2>
+      <p class="it rv" style="--d:2;margin-top:18px">Photo ou vidéo, pro ou perso.</p>
+      <p class="lead rv mt3" style="--d:3">À quel moment avez-vous<br>rencontré des blocages&nbsp;?</p>
+    </div>
+    <div class="col rv" style="--d:4;gap:18px">
+      <span class="pill sm">Lucie</span><span class="pill sm">Isabelle</span><span class="pill sm">Lisa</span><span class="pill sm">Ronald</span><span class="pill sm">Gaspard</span><span class="pill sm">Fabio</span><span class="pill sm">Jean-Louis</span><span class="pill sm">Valérie</span>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Tour de table rapide (1 min chacun). Repère les niveaux : qui filme déjà, qui part de zéro. Note les événements cités, tu t'en serviras comme exemples tout au long de la matinée.</p>
+    <p>Repère qui est apporteur ou chargé d'affaires : le chapitre 4 (kit salon) leur parle directement.</p>
+  </aside>
+</section>
+
+<section class="slide" data-ch="c0" data-title="Objectifs">
+  <span class="kicker g rv">Objectifs de la formation</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">En fin de matinée, vous saurez</h2>
+  <div class="g2 mt3" style="gap:36px 60px">
+    <div class="card rv" style="--d:2"><span class="tag">01 · Tourner</span><h3>Filmer du contenu avec votre téléphone</h3><p>Réglages, lumière, son, stabilité.</p></div>
+    <div class="card rv" style="--d:3"><span class="tag">02 · Raconter</span><h3>Varier les plans pour raconter un moment</h3><p>La règle des 5 plans, en photo comme en vidéo.</p></div>
+    <div class="card rv" style="--d:4"><span class="tag">03 · Monter</span><h3>Monter une vidéo de 20 s dans CapCut</h3><p>Du rush à l'export, sans template.</p></div>
+    <div class="card rv" style="--d:5"><span class="tag">04 · Publier</span><h3>Produire seul en salon et publier</h3><p>Le kit des apporteurs et chargés d'affaires.</p></div>
+  </div>
+  <aside class="notes"><p>Insiste : ce n'est pas une formation pour devenir vidéaste. C'est pour ne plus rentrer d'un événement sans rien.</p></aside>
+</section>
+
+<section class="slide" data-ch="c0" data-title="Programme">
+  <span class="kicker rv">Le programme</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">Théorie, puis pratique</h2>
+  <div class="prog rv" id="prog" style="--d:2"></div>
+  <aside class="notes"><p>Le programme est calculé depuis l'heure de début (réglable en haut du script : <b>START</b>).</p><p>Annonce la règle : chaque chapitre finit par un petit exercice ou un quiz. On ne passe pas au suivant tant que tout le monde n'a pas suivi.</p></aside>
+</section>
+
+<section class="slide" data-ch="c0" data-title="Check-in">
+  <div class="split" style="grid-template-columns:.75fr 1.25fr">
+    <div>
+      <span class="kicker rv">Avant de commencer</span>
+      <h2 class="rv" style="--d:1;margin-top:24px">Sortez vos téléphones</h2>
+      <p class="it s rv" style="--d:2;margin-top:18px">C'est votre seul outil aujourd'hui.</p>
+    </div>
+    <ul class="check rv" style="--d:3">
+      <li>CapCut installé et ouvert une fois<small>App Store / Google Play, gratuit</small></li>
+      <li>5 Go d'espace libre<small>Réglages › Général › Stockage</small></li>
+      <li>Batterie au-dessus de 50 %</li>
+      <li>Connecté au wifi de l'agence</li>
+      <li style="white-space:nowrap">Un album « Atelier UEM » dans la galerie<small>Photos et vidéos d'événements UEM, ou images perso</small></li>
+    </ul>
+  </div>
+  <aside class="notes"><p>Clique les cases au fur et à mesure (elles se cochent).</p><p>Celui qui n'a pas CapCut l'installe maintenant, pendant le chapitre 1. S'il ne peut pas : il fera binôme « réalisateur » à la mission.</p><p>Le code wifi est sur la slide suivante.</p></aside>
+</section>
+
+<section class="slide wifi" data-ch="c0" data-title="Wifi">
+  <span class="kicker rv">Connexion</span>
+  <div class="wf">
+    <div class="rv" style="--d:1"><span class="tag">Réseau</span><div class="wv" data-wifi="ssid">Finkmatt-invités</div></div>
+    <div class="rv" style="--d:2"><span class="tag">Mot de passe</span><div class="wv" data-wifi="pass">novembre-67</div></div>
+  </div>
+  <aside class="notes"><p>Laisse cette slide affichée pendant l'installation.</p></aside>
+</section>
+
+<!-- ====================================================== PARTIE 1 -->
+<section class="slide part" data-ch="c1" data-title="Partie 1">
+  <div class="pn rv">Partie 1</div>
+  <h1 class="rv" style="--d:1">Comprendre</h1>
+  <aside class="notes"><p>Transition. « On commence par la théorie, mais vous allez déjà manipuler votre téléphone au chapitre 2. »</p></aside>
+</section>
+
+<!-- Ch1 -->
+<section class="slide" data-ch="c1" data-title="Ch.1 · Intro">
+  <div class="chap">
+    <div class="big-num outline rv">01</div>
+    <div>
+      <span class="kicker g rv" style="--d:1">Partie 1 · Chapitre 1</span>
+      <h1 class="rv" style="--d:2;margin-top:20px;font-size:96px">Les règles<br>du jeu</h1>
+      <p class="it s rv" style="--d:3;margin-top:24px">Comment regarde-t-on une vidéo aujourd'hui&nbsp;?</p>
+      <div class="meta rv" style="--d:4" data-meta="c1"></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Chapitre court et rythmé. Objectif : qu'ils comprennent pourquoi on filme vertical, court, et sous-titré.</p></aside>
+</section>
+
+<section class="slide center" data-ch="c1" data-title="2 secondes">
+  <span class="kicker rv">Règle n°1</span>
+  <div class="big-num rv" style="--d:1;font-size:340px;margin-top:20px">HOOK</div>
+  <p class="it rv" style="--d:2">2 secondes pour stopper le scroll.</p>
+  <p class="lead rv mt2" style="--d:3">Le hook, c'est l'image qui retient l'attention&nbsp;:<br>un geste, un visage, une action.<br>Pas d'intro, pas de logo en ouverture&nbsp;:<br><b>on commence par le moment fort.</b></p>
+  <aside class="notes"><p>Demande : « Combien de temps vous restez sur une vidéo avant de scroller ? » Laisse-les répondre.</p><p>Exemple concret : une vidéo qui commence par le logo UEM sur fond blanc = perdue. Une vidéo qui commence par le ruban qu'on coupe = on reste.</p></aside>
+</section>
+
+<section class="slide" data-ch="c1" data-title="Sans le son">
+  <div class="split">
+    <div>
+      <span class="kicker rv">Règle n°2</span>
+      <div class="big-num rv" style="--d:1;font-size:300px;margin-top:20px">85<span style="font-size:150px">%</span></div>
+      <p class="lead rv" style="--d:2">des vidéos Meta sont regardées<br><b>sans le son.</b></p>
+      <p class="rv mt2" style="--d:3"><span class="pill g">→ Sous-titres obligatoires</span></p>
+    </div>
+    <div class="phone rv" style="--d:3" data-img="assets/img/portrait.jpg" data-sub="On n'a jamais eu autant de monde" data-tool="Légendes"></div>
+  </div>
+  <aside class="notes"><p>Conséquence directe : <b>sous-titres systématiques</b>. On le fera dans CapCut en 2 clics (sous-titres automatiques).</p><p>Question au groupe : « Qui regarde LinkedIn avec le son au bureau ? » Personne.</p></aside>
+</section>
+
+<section class="slide" data-ch="c1" data-title="Formats">
+  <span class="kicker rv">Règle n°3 · Les formats</span>
+  <p class="it rv" style="--d:1;margin-top:30px;margin-bottom:60px">On filme <span class="circled">vertical</span>, par défaut.</p>
+  <div class="fmt">
+    <div class="f main rv" style="--d:2"><div class="box" style="width:270px;height:480px">9:16</div><b>Story, Reel</b><small>1080 × 1920<br>Instagram, Facebook, TikTok,<br>YouTube Shorts</small></div>
+    <div class="f rv" style="--d:3"><div class="box" style="width:300px;height:375px">4:5</div><b>Post fil</b><small>1080 × 1350<br>Instagram, Facebook, LinkedIn</small></div>
+    <div class="f rv" style="--d:4"><div class="box" style="width:320px;height:320px">1:1</div><b>Carré</b><small>1080 × 1080<br>LinkedIn, Facebook</small></div>
+    <div class="f rv" style="--d:5"><div class="box" style="width:440px;height:248px">16:9</div><b>Horizontal</b><small>1920 × 1080<br>YouTube, LinkedIn, écran de salle</small></div>
+  </div>
+  <aside class="notes"><p>Un 9:16 peut être recadré en 4:5 ou 1:1 au montage. L'inverse donne une image minuscule.</p><p>Seule exception : une vidéo prévue pour un écran de salle ou YouTube → horizontal.</p></aside>
+</section>
+
+<section class="slide" data-ch="c1" data-title="Zones sûres">
+  <div class="split r" style="grid-template-columns:auto 1fr">
+    <div class="safe rv"><img src="assets/img/stand.jpg" alt=""><div class="z t">PSEUDO</div><div class="z r">BOUTONS</div><div class="z b">LÉGENDE</div></div>
+    <div>
+      <span class="kicker rv" style="--d:1">Règle n°4 · La safe zone</span>
+      <h2 class="rv" style="--d:2;margin-top:24px">L'essentiel<br>au centre</h2>
+      <p class="lead rv mt2" style="--d:3">Centrez ce que vous voulez mettre en avant&nbsp;:<br><b>visages, texte, logo.</b></p>
+      <p class="lead rv mt1" style="--d:4">Les bords sont recouverts par l'interface<br>du réseau&nbsp;: respectez la délimitation.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>On y reviendra au montage : le texte d'accroche se place au tiers haut, les sous-titres au-dessus de la zone basse.</p></aside>
+</section>
+
+<section class="slide" data-ch="c1" data-title="Quiz · Scroll ou stop">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div><span class="pill g rv">Quiz</span><h2 class="rv" style="--d:1;margin-top:30px">Scroll ou stop&nbsp;?</h2></div>
+    <p class="it s rv" style="--d:2">Levez la main si vous vous arrêtez.</p>
+  </div>
+  <div class="ss rv" style="--d:3">
+    <div class="it-c frag stop"><img src="assets/img/ruban.jpg" alt=""><span class="num">1</span><div class="v"><b>STOP</b><p>Un geste, des sourires, un moment qui ne se reproduira pas.</p></div></div>
+    <div class="it-c frag scroll"><img src="assets/img/pupitre.jpg" alt=""><span class="num">2</span><div class="v"><b>SCROLL</b><p>Personne, rien ne bouge. On filme pendant, pas avant.</p></div></div>
+    <div class="it-c frag scroll"><img src="assets/img/groupe.jpg" alt=""><span class="num">3</span><div class="v"><b>SCROLL</b><p>Contre-jour : on ne reconnaît personne.</p></div></div>
+    <div class="it-c frag stop"><img src="assets/img/lampadaire.jpg" alt=""><span class="num">4</span><div class="v"><b>STOP</b><p>Un geste métier, un lieu qu'on reconnaît, une belle lumière.</p></div></div>
+  </div>
+  <aside class="notes"><p>Les photos apparaissent une par une avec →. Pour chaque image : vote à main levée, puis <b>clique la carte</b> pour afficher la réponse. <b>R</b> révèle tout d'un coup.</p><p>La 3 (contre-jour) prépare le chapitre 2 sur la lumière. La 4 : « C'est exactement ce que vos techniciens font tous les jours. »</p></aside>
+</section>
+
+<section class="slide" data-ch="c1" data-title="Ch.1 · À retenir">
+  <span class="kicker g rv">En résumé · Chapitre 1</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">Les 4 règles d'or<br>pour une vidéo réussie</h2>
+  <ul class="retenir mt3">
+    <li class="frag"><span><b>Toujours en vertical.</b> <span class="mu">Le téléphone se tient debout.</span></span></li>
+    <li class="frag"><span><b>Le hook.</b> <span class="mu">Tout se joue sur les premières secondes.</span></span></li>
+    <li class="frag"><span><b>5 plans, 3 secondes.</b> <span class="mu">On varie, on coupe court.</span></span></li>
+    <li class="frag"><span><b>Sous-titrer.</b> <span class="mu">On regarde sans le son.</span></span></li>
+  </ul>
+  <aside class="notes"><p>Les lignes apparaissent une par une avec → .</p><p>Ces 5 règles sont sur le fond d'écran qu'ils recevront à la fin. Les règles 3 et 4 sont développées aux chapitres 2 et 3.</p></aside>
+</section>
+
+<!-- Ch2 -->
+<section class="slide" data-ch="c2" data-title="Ch.2 · Intro">
+  <div class="chap">
+    <div class="big-num outline rv">02</div>
+    <div>
+      <span class="kicker g rv" style="--d:1">Partie 1 · Chapitre 2</span>
+      <h1 class="rv" style="--d:2;margin-top:20px;font-size:96px;line-height:1.08">Tourner avec<br>son téléphone</h1>
+      <p class="it s rv" style="--d:3;margin-top:24px">Bien régler son téléphone et stabiliser l'image.</p>
+      <div class="meta rv" style="--d:4" data-meta="c2"></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Le moment le plus utile de la matinée : chacun repart avec un téléphone bien réglé.</p></aside>
+</section>
+
+<section class="slide" data-ch="c2" data-title="Réglages">
+  <span class="kicker rv">Avant de filmer</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">Les réglages</h2>
+  <ul class="check cols mt3 rv" style="--d:2">
+    <li>Essuyer l'objectif<small>Une trace de doigt suffit à rendre l'image floue</small></li>
+    <li>Mode avion ou Ne pas déranger<small>Aucun appel ne coupe la prise</small></li>
+    <li>Vidéo en 4K à 30 i/s<small>Réglages › Appareil photo › Enregistrement vidéo. 60 i/s seulement pour un ralenti</small></li>
+    <li>Grille activée<small>Réglages › Appareil photo › Grille</small></li>
+    <li>Mise au point verrouillée<small>Appui long sur le sujet, « Verrouillage AE/AF » s'affiche</small></li>
+    <li>Objectif ×1, ou ×2 pour un portrait<small>Jamais de zoom avec les doigts : l'image se dégrade</small></li>
+    <li>5 Go libres, batterie pleine</li>
+    <li>Écran à pleine luminosité<small>Pour bien voir l'image en extérieur</small></li>
+  </ul>
+  <aside class="notes"><p>Sur Android (Samsung) : Appareil photo › roue crantée › Taille vidéo arrière › UHD 30 i/s. Grille : Paramètres › Lignes de quadrillage.</p><p>Slide suivante : ils le font pour de vrai.</p></aside>
+</section>
+
+<section class="slide" data-ch="c2" data-title="À vous · Réglages">
+  <div class="split">
+    <div>
+      <span class="pill g rv">À vous</span>
+      <h2 class="rv" style="--d:1;margin-top:34px">Réglez votre téléphone</h2>
+      <ol class="steps sm g mt3 rv" style="--d:2">
+        <li><span>Format vidéo en 4K 30 i/s</span></li>
+        <li><span>Grille activée</span></li>
+        <li><span>Ouvrez l'appareil photo, appui long sur un visage<small>« Verrouillage AE/AF » doit s'afficher</small></span></li>
+        <li><span>Glissez le doigt vers le bas pour baisser l'exposition</span></li>
+      </ol>
+    </div>
+    <div class="timer rv" style="--d:3" data-sec="300"><div class="t-lbl">Chrono</div><div class="t-d">05:00</div><div class="t-bar"><i></i></div><div class="t-h">Clic ou T pour lancer</div></div>
+  </div>
+  <aside class="notes"><p>Fais le tour de la table, téléphone par téléphone. Ne lance pas la suite tant que les 8 n'ont pas la grille et le 4K.</p><p>L'astuce exposition : un visage trop clair à cause d'une fenêtre derrière → on baisse avant de filmer.</p></aside>
+</section>
+
+<section class="slide quiz" data-ch="c2" data-title="Quiz · Lumière">
+  <span class="pill g rv">Quiz</span>
+  <h2 class="rv" style="--d:1;margin-top:30px;max-width:1500px;font-size:64px">Votre intervenant parle devant une baie vitrée. Que faites-vous&nbsp;?</h2>
+  <div class="opts rv" style="--d:2">
+    <button class="opt"><span>A</span>J'active le flash</button>
+    <button class="opt good"><span>B</span>Je le déplace, ou je me place pour avoir la fenêtre derrière moi</button>
+    <button class="opt"><span>C</span>Je zoome sur son visage</button>
+  </div>
+  <aside class="notes"><p>Clique sur la réponse que choisit le groupe, puis <b>R</b> pour révéler.</p></aside>
+</section>
+
+<section class="slide quiz revealed" data-ch="c2" data-title="Réponse · Lumière">
+  <span class="pill g rv">La bonne réponse</span>
+  <h2 class="rv" style="--d:1;margin-top:30px;max-width:1500px;font-size:64px">Votre intervenant parle devant une baie vitrée. Que faites-vous&nbsp;?</h2>
+  <div class="opts rv" style="--d:2">
+    <button class="opt"><span>A</span>J'active le flash</button>
+    <button class="opt good"><span>B</span>Je le déplace, ou je me place pour avoir la fenêtre derrière moi</button>
+    <button class="opt"><span>C</span>Je zoome sur son visage</button>
+  </div>
+  <aside class="notes"><p>Slide réponse : la bonne option est mise en avant, avec l'explication.</p></aside>
+</section>
+
+<!-- Ch3 -->
+<section class="slide" data-ch="c3" data-title="Ch.3 · Intro">
+  <div class="chap">
+    <div class="big-num outline rv">03</div>
+    <div>
+      <span class="kicker g rv" style="--d:1">Partie 1 · Chapitre 3</span>
+      <h1 class="rv" style="--d:2;margin-top:20px;font-size:96px">Raconter<br>en 5 plans</h1>
+      <div class="meta rv" style="--d:4" data-meta="c3"></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Le cœur de la méthode. Tout le reste de la matinée s'appuie sur ces 5 plans.</p></aside>
+</section>
+
+<section class="slide plans" data-ch="c3" data-title="Les 5 plans">
+  <span class="kicker rv">La règle des 5 plans</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">Cinq questions, cinq images</h2>
+  <div class="g5 mt3">
+    <div class="p frag"><div class="photo"><img src="assets/img/stand.jpg" alt=""></div><span class="n">01</span><b>Large</b><span>Où est-on&nbsp;?</span></div>
+    <div class="p frag"><div class="photo"><img src="assets/img/mains.jpg" alt=""></div><span class="n">02</span><b>Mains</b><span>Que fait-il&nbsp;?</span></div>
+    <div class="p frag"><div class="photo"><img src="assets/img/portrait.jpg" alt=""></div><span class="n">03</span><b>Visage</b><span>Qui est-ce&nbsp;?</span></div>
+    <div class="p frag"><div class="photo"><img src="assets/img/office.jpg" alt=""></div><span class="n">04</span><b>Épaule</b><span>Que voit-il&nbsp;?</span></div>
+    <div class="p frag"><div class="photo"><img src="assets/img/lampadaire.jpg" alt=""></div><span class="n">05</span><b>Insolite</b><span>Le plan en plus</span></div>
+  </div>
+  <aside class="notes"><p>Le plan insolite : en contre-plongée, à travers un objet, un reflet, un détail. C'est celui qu'on partage.</p><p>Avec ces 5 plans, on a toujours de quoi monter 15 secondes.</p></aside>
+</section>
+
+<section class="slide" data-ch="c3" data-title="Durée des plans">
+  <span class="kicker rv">Tourner long, garder court</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">10 secondes filmées,<br>3 secondes gardées</h2>
+  <div class="tline rv" style="--d:2">
+    <div class="tr"><span>Au tournage</span><div class="bk"><i class="x" style="flex:2">2 s avant</i><i class="k" style="flex:3">l'action</i><i class="x" style="flex:5">la suite, au cas où</i></div></div>
+    <div class="tr"><span>Au montage</span><div class="bk" style="flex:none;width:31%"><i class="k" style="flex:1">2 à 3 s</i></div></div>
+  </div>
+  <p class="lead mt3 rv" style="--d:3">Une vidéo de 20 secondes, c'est <b>7 à 10 plans</b>.<br>Il faut donc en tourner une vingtaine.</p>
+  <aside class="notes"><p>L'erreur classique : un seul plan de 2 minutes. Impossible à monter de façon dynamique.</p></aside>
+</section>
+
+<section class="slide quiz" data-ch="c3" data-title="Quiz · 5 plans">
+  <span class="pill g rv">Quiz</span>
+  <h2 class="rv" style="--d:1;margin-top:30px;max-width:1500px;font-size:64px">Un technicien change une ampoule de lampadaire. Quel plan manque&nbsp;?</h2>
+  <p class="lead rv mt1" style="--d:2">Vous avez : la nacelle de loin, son visage, la rue vue d'en haut.</p>
+  <div class="opts rv" style="--d:3">
+    <button class="opt"><span>A</span>Un deuxième plan large</button>
+    <button class="opt"><span>B</span>Rien, c'est suffisant</button>
+    <button class="opt good"><span>C</span>Ses mains qui vissent l'ampoule</button>
+  </div>
+  <p class="explain">Large, visage, épaule : il manque les mains. C'est le plan qui montre le métier.</p>
+  <aside class="notes"><p>Bonus : le plan insolite serait l'ampoule qui s'allume, filmée d'en bas.</p></aside>
+</section>
+
+<section class="slide quiz revealed" data-ch="c3" data-title="Réponse · 5 plans">
+  <span class="pill g rv">La bonne réponse</span>
+  <h2 class="rv" style="--d:1;margin-top:30px;max-width:1500px;font-size:64px">Un technicien change une ampoule de lampadaire. Quel plan manque&nbsp;?</h2>
+  <p class="lead rv mt1" style="--d:2">Vous avez : la nacelle de loin, son visage, la rue vue d'en haut.</p>
+  <div class="opts rv" style="--d:3">
+    <button class="opt"><span>A</span>Un deuxième plan large</button>
+    <button class="opt"><span>B</span>Rien, c'est suffisant</button>
+    <button class="opt good"><span>C</span>Ses mains qui vissent l'ampoule</button>
+  </div>
+  <p class="explain">Large, visage, épaule : il manque les mains. C'est le plan qui montre le métier.</p>
+  <aside class="notes"><p>Slide réponse : la bonne option est mise en avant, avec l'explication.</p></aside>
+</section>
+
+<!-- Ch4 -->
+<section class="slide" data-ch="c4" data-title="Ch.4 · Intro">
+  <div class="chap">
+    <div class="big-num outline rv">04</div>
+    <div>
+      <span class="kicker g rv" style="--d:1">Partie 1 · Chapitre 4</span>
+      <h1 class="rv" style="--d:2;margin-top:20px;font-size:96px">Le kit salon</h1>
+      <p class="it s rv" style="--d:3;margin-top:24px">Pour les apporteurs et chargés d'affaires.</p>
+      <div class="meta rv" style="--d:4" data-meta="c4"></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Adresse-toi directement aux apporteurs et chargés d'affaires repérés au tour de table. Ils publient eux-mêmes : l'enjeu est la qualité des images.</p></aside>
+</section>
+
+<section class="slide" data-ch="c4" data-title="Guidelines">
+  <span class="kicker rv">Une journée de salon</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">Guidelines</h2>
+  <div class="g2 mt3" style="gap:90px;flex:1">
+    <div class="rv" style="--d:2">
+      <span class="tag" style="color:var(--ok)">À produire</span>
+      <ul class="check mt1">
+        <li>Le stand avant l'ouverture<small>8h30, propre, vide, bien éclairé</small></li>
+        <li>L'équipe sur le stand</li>
+        <li>Un échange avec un visiteur<small>De dos ou avec son accord</small></li>
+        <li>L'offre en gros plan</li>
+        <li>Le moment fort<small>Une démo, une signature, une visite</small></li>
+        <li>Une courte vidéo bilan face caméra</li>
+      </ul>
+    </div>
+    <div class="rv" style="--d:3">
+      <span class="tag" style="color:var(--ok)">Avant de publier</span>
+      <ul class="check mt1">
+        <li>Vertical, net, lumière en face</li>
+        <li>Ça commence par l'action</li>
+        <li>Sous-titres relus, sans faute</li>
+        <li>Musique « usage commercial »</li>
+        <li>Les personnes visibles sont d'accord</li>
+        <li>Le logo UEM apparaît, ou le compte est tagué</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes"><p>Trois moments dans la journée : <b>8h30</b> stand propre et équipe au complet, <b>12h30</b> affluence et démos, <b>17h</b> le moment fort et la vidéo bilan.</p><p>Fin de la théorie. On enchaîne sur la pratique : démo au bar, puis pause café.</p></aside>
+</section>
+
+<!-- ====================================================== PARTIE 2 -->
+<section class="slide part" data-ch="c5" data-title="Partie 2">
+  <div class="pn rv">Partie 2</div>
+  <h1 class="rv" style="--d:1">Pratiquer</h1>
+  <aside class="notes"><p>À partir d'ici, ils ont le téléphone en main en permanence.</p></aside>
+</section>
+
+<!-- Ch5 -->
+<section class="slide" data-ch="c5" data-title="Ch.5 · Intro">
+  <div class="chap">
+    <div class="big-num outline rv">05</div>
+    <div>
+      <span class="kicker g rv" style="--d:1">Partie 2 · Chapitre 5</span>
+      <h1 class="rv" style="--d:2;margin-top:20px;font-size:96px">On tourne<br>ensemble</h1>
+      <p class="it s rv" style="--d:3;margin-top:24px">Direction le bar.</p>
+      <div class="meta rv" style="--d:4" data-meta="c5"></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Ces rushs serviront au chapitre 6 (montage). Ils sont la matière de leur première vidéo.</p></aside>
+</section>
+
+<section class="slide center" data-ch="c5" data-title="Storyboard">
+  <span class="kicker rv">Le storyboard</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">Un collègue se sert un café</h2>
+  <div class="g5 mt3 tight" style="width:100%;text-align:center">
+    <div class="card rv" style="--d:2"><span class="tag" style="color:var(--ok)">1 · Large</span><h3>Le bar</h3><p>Il entre dans le champ. On voit le lieu.</p></div>
+    <div class="card rv" style="--d:3"><span class="tag" style="color:var(--ok)">2 · Mains</span><h3>La tasse</h3><p>Il pose la tasse, appuie sur le bouton.</p></div>
+    <div class="card rv" style="--d:4"><span class="tag" style="color:var(--ok)">3 · Épaule</span><h3>Le café coule</h3><p>Par-dessus son épaule, ce qu'il regarde.</p></div>
+    <div class="card rv" style="--d:5"><span class="tag" style="color:var(--ok)">4 · Visage</span><h3>La première gorgée</h3><p>Serré, à hauteur des yeux.</p></div>
+    <div class="card rv" style="--d:6"><span class="tag" style="color:var(--ok)">5 · Insolite</span><h3>À vous de voir</h3><p>D'en bas, à travers, un reflet…</p></div>
+  </div>
+  <aside class="notes"><p>Par deux : l'un joue, l'autre filme, puis on inverse. Tournage au bar du rez-de-chaussée.</p></aside>
+</section>
+
+<section class="slide center" data-ch="pause" data-title="Pause">
+  <p class="it rv" style="font-size:96px">Tournage démo,<br>puis pause café</p>
+  <div class="timer xl rv mt2" style="--d:1;width:1100px" data-sec="1200"><div class="t-lbl">On reprend dans</div><div class="t-d">20:00</div><div class="t-bar"><i></i></div><div class="t-h" data-resume>Clic ou T pour lancer</div></div>
+  <aside class="notes"><p>Lance le chrono au début de la démo au bar : tournage puis pause café, 20 min au total. Pendant la pause : vérifie que le studio (−1) et les étages sont prêts pour la mission.</p></aside>
+</section>
+
+<section class="slide" data-ch="c5" data-title="Vos rushs">
+  <span class="kicker rv">Débrief</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">Le tournage au bar</h2>
+  <div class="vids rv" style="--d:2;grid-template-columns:repeat(2,minmax(0,420px));justify-content:center">
+    <div class="vc"><div class="vf"><video src="media/rushs/lucie.mp4" controls playsinline preload="metadata" onerror="this.parentNode.classList.add('missing')"></video><div class="ph">Vidéo à venir<br>media/rushs/lucie.mp4</div></div><b>Lucie</b></div>
+    <div class="vc"><div class="vf"><video src="media/rushs/gaspard.mp4" controls playsinline preload="metadata" onerror="this.parentNode.classList.add('missing')"></video><div class="ph">Vidéo à venir<br>media/rushs/gaspard.mp4</div></div><b>Gaspard</b></div>
+  </div>
+  <aside class="notes"><p>Les vidéos reçues de chaque participant. Clic sur une vidéo pour la lancer. On regarde ensemble : ce qui marche, ce qu'on améliore.</p><p>Rushs du café de Lucie et Gaspard (media/rushs/).</p></aside>
+</section>
+
+<!-- Ch6 -->
+<section class="slide" data-ch="c6" data-title="Ch.6 · Intro">
+  <div class="chap">
+    <div class="big-num outline rv">06</div>
+    <div>
+      <span class="kicker g rv" style="--d:1">Partie 2 · Chapitre 6</span>
+      <h1 class="rv" style="--d:2;margin-top:20px;font-size:96px;line-height:1.08">Montage avec<br>CapCut</h1>
+      <div class="meta rv" style="--d:4" data-meta="c6"></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Projette ton téléphone. Tu fais chaque étape à l'écran, ils la font en même temps sur leurs rushs du café.</p><p>Objectif : à la fin du chapitre, chacun a une vidéo de 10 à 15 s dans sa galerie.</p></aside>
+</section>
+
+<section class="slide" data-ch="c6" data-title="Tips 1 · Mobile et laptop">
+  <div class="split" style="grid-template-columns:1fr 1fr">
+    <div>
+      <span class="pill rv">Tips #1</span>
+      <p class="it rv" style="--d:1;margin-top:34px">Version mobile ou ordinateur</p>
+      <div class="g2 mt3 rv" style="--d:2;gap:40px">
+        <div><h3>Mobile</h3><p>Vidéos format <span class="circled">portrait</span> / vertical</p></div>
+        <div><h3>Ordinateur</h3><p>Vidéos format <span class="circled">paysage</span> / horizontal</p></div>
+      </div>
+      <p class="lead mt3 rv" style="--d:3">Les deux fonctionnent&nbsp;: on monte<br>sur l'appareil qu'on a sous la main.</p>
+    </div>
+    <div class="row rv" style="--d:3;gap:50px;justify-content:center;align-items:flex-end">
+      <div class="phone" style="width:300px;height:616px" data-video="media/tips1.mp4" data-img="assets/img/ruban.jpg"></div>
+      <div class="laptop"><div class="sc"><div style="background-image:url(assets/img/conference.jpg)"></div></div><div class="base"></div></div>
+    </div>
+  </div>
+  <aside class="notes"><p>CapCut existe aussi sur ordinateur (gratuit) : plus confortable pour les vidéos horizontales et les montages longs.</p></aside>
+</section>
+
+<section class="slide" data-ch="c6" data-title="Tips 2 · Template ou de zéro">
+  <span class="pill rv">Tips #2</span>
+  <p class="it rv" style="--d:1;margin-top:30px">Choisir un modèle, ou partir de zéro&nbsp;?</p>
+  <div class="g2 mt3" style="gap:50px;flex:1">
+    <div class="card rv" style="--d:2"><span class="tag">Modèles</span><h3>Rapide et à la mode</h3><ul class="dolist ok mt1"><li>Le rythme est déjà fait</li><li>Résultat en 2 minutes</li></ul><ul class="dolist no mt1"><li>Durée et nombre de plans imposés</li><li>La même vidéo que tout le monde</li></ul></div>
+    <div class="card rv" style="--d:3;border-color:var(--ok)"><span class="tag" style="color:var(--ok)">De zéro · aujourd'hui</span><h3>Vous décidez de tout</h3><ul class="dolist ok mt1"><li>Vos plans, votre durée</li><li>Vos textes, votre musique</li><li>On comprend comment ça marche</li></ul></div>
+  </div>
+  <aside class="notes"><p>Les modèles se trouvent dans l'onglet « Modèles » de CapCut, ou en direct depuis un Reel Instagram (bouton « Utiliser le modèle »). On y revient à la fin.</p></aside>
+</section>
+
+<section class="slide" data-ch="c6" data-title="Tips 3 · Logo CapCut">
+  <div class="split" style="grid-template-columns:auto 1fr">
+    <div class="phone rv" data-video="media/tips3.mp4" data-img="assets/img/mains.jpg" data-tool="Modifier" data-badge="Fin par défaut"></div>
+    <div>
+      <span class="pill rv" style="--d:1">Tips #3</span>
+      <p class="it rv" style="--d:2;margin-top:30px">Enlever le logo CapCut (outro)</p>
+      <ol class="steps mt3 rv" style="--d:3">
+        <li><span>Écran d'accueil › roue crantée</span></li>
+        <li><span>Désactiver « Ajouter une fin par défaut »</span></li>
+        <li><span>Dans un projet déjà ouvert&nbsp;:<br>supprimer le dernier clip de la timeline</span></li>
+      </ol>
+    </div>
+  </div>
+  <aside class="notes"><p>À faire maintenant, une fois pour toutes. Sinon chaque vidéo se termine par 2 s de logo CapCut.</p></aside>
+</section>
+
+<section class="slide" data-ch="c6" data-title="Étape · Importer">
+  <div class="split" style="grid-template-columns:1fr auto;gap:70px">
+    <div>
+      <h2 class="rv" style="--d:1">Importer, dans l'ordre</h2>
+      <ol class="steps sm g mt3 rv" style="--d:2">
+        <li><span>« Nouveau projet »</span></li>
+        <li><span>Touchez vos 5 plans dans l'ordre du storyboard<small>Le numéro sur la vignette = l'ordre dans la vidéo</small></span></li>
+        <li><span>« Ajouter »</span></li>
+        <li><span>Pour déplacer un plan : appui long, glisser</span></li>
+      </ol>
+    </div>
+    <div class="phone rv" style="--d:3" data-video="media/importer.mp4" data-img="assets/img/conference.jpg" data-tool="Modifier"></div>
+  </div>
+  <aside class="notes"><p>Vérifie que tout le monde est en 9:16 : bouton « Format » en bas si CapCut a choisi autre chose.</p></aside>
+</section>
+
+<section class="slide" data-ch="c6" data-title="Étape · Dérusher">
+  <div class="split" style="grid-template-columns:1fr auto auto;gap:70px">
+    <div>
+      <span class="pill g rv">À vous · Étape 4</span>
+      <h2 class="rv" style="--d:1;margin-top:34px">Dérusher</h2>
+      <ol class="steps sm g mt3 rv" style="--d:2">
+        <li><span>Placez la ligne blanche au début de l'action</span></li>
+        <li><span>Touchez le plan › « Fractionner »</span></li>
+        <li><span>Sélectionnez le morceau en trop › « Supprimer »</span></li>
+        <li><span>Gardez 2 à 3 s par plan<small>Ou tirez directement sur les bords blancs du plan</small></span></li>
+      </ol>
+    </div>
+    <div class="phone rv" style="--d:3" data-video="media/derusher.mp4" data-img="assets/img/mains.jpg" data-tool="Fractionner" data-sel="1"></div>
+    <div class="timer rv" style="--d:4;width:420px;padding:40px" data-sec="240"><div class="t-lbl">Chrono</div><div class="t-d" style="font-size:120px">04:00</div><div class="t-bar"><i></i></div><div class="t-h">Clic ou T</div></div>
+  </div>
+  <aside class="notes"><p>Objectif : une vidéo de 10 à 15 s. Si elle dure plus de 20 s, ils n'ont pas assez coupé.</p></aside>
+</section>
+
+<section class="slide" data-ch="c6" data-title="Tips 4 · Enregistrer la musique">
+  <div class="split" style="grid-template-columns:auto 1fr">
+    <div class="phone rv" data-video="media/tips4.mp4" data-img="assets/img/conference.jpg" data-tool="Audio" data-badge="Sons"></div>
+    <div>
+      <span class="pill rv" style="--d:1">Tips #4</span>
+      <p class="it rv" style="--d:2;margin-top:30px">Enregistrer la musique</p>
+      <ol class="steps mt3 rv" style="--d:3">
+        <li><span>Audio › Sons</span></li>
+        <li><span>Écoutez, puis l'étoile pour l'enregistrer en favori</span></li>
+        <li><span>Le « + » pour l'ajouter sous la vidéo</span></li>
+      </ol>
+      <div class="alert mt3 rv" style="--d:4"><p><b>⚠ Attention, surtout en cas de sponsorisation&nbsp;:</b><br>sur un compte d'entreprise, seuls les sons <b>« usage commercial »</b> sont autorisés. Les sons tendance sont coupés à la publication.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Astuce : enregistrer en favori 4 ou 5 musiques « maison » pour UEM, toujours les mêmes. Ça crée une identité sonore.</p></aside>
+</section>
+
+<section class="slide" data-ch="c6" data-title="Tips 5 · Extraire le son">
+  <div class="split" style="grid-template-columns:auto 1fr">
+    <div class="phone rv" data-video="media/tips5.mp4" data-img="assets/img/stand.jpg" data-tool="Audio" data-badge="Extraits"></div>
+    <div>
+      <span class="pill rv" style="--d:1">Tips #5</span>
+      <p class="it rv" style="--d:2;margin-top:30px">Extraire le son</p>
+      <ol class="steps mt3 rv" style="--d:3">
+        <li><span>Audio › Extraits</span></li>
+        <li><span>Choisissez une vidéo de la galerie</span></li>
+        <li><span>CapCut ne garde que sa bande son</span></li>
+      </ol>
+      <p class="lead mt2 rv" style="--d:4">Utile pour garder la voix d'une interview sur d'autres images, ou l'ambiance d'une salle.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Attention : extraire le son d'un Reel téléchargé ne règle pas la question des droits. Pour la musique, on reste sur les sons « usage commercial ».</p></aside>
+</section>
+
+<section class="slide" data-ch="c6" data-title="Tips 6 · Monter en rythme">
+  <div class="split" style="grid-template-columns:auto 1fr auto;gap:70px">
+    <div class="phone rv" data-video="media/tips6.mp4" data-img="assets/img/ruban.jpg" data-tool="Rythme" data-beats="1"></div>
+    <div>
+      <span class="pill rv" style="--d:1">Tips #6</span>
+      <p class="it rv" style="--d:2;margin-top:30px">Monter en rythme</p>
+      <ol class="steps sm g mt3 rv" style="--d:3">
+        <li><span>Touchez la musique › « Rythme »</span></li>
+        <li><span>« Générer automatiquement »<small>Des points jaunes apparaissent sur les temps forts</small></span></li>
+        <li><span>Coupez vos plans pile sur les points</span></li>
+      </ol>
+    </div>
+    <div class="timer rv" style="--d:4;width:400px;padding:40px" data-sec="240"><div class="t-lbl">À vous</div><div class="t-d" style="font-size:120px">04:00</div><div class="t-bar"><i></i></div><div class="t-h">Clic ou T</div></div>
+  </div>
+  <aside class="notes"><p>C'est l'étape qui transforme une suite de plans en vidéo « dynamique ». Montre avant/après sur ton téléphone.</p></aside>
+</section>
+
+<section class="slide" data-ch="c6" data-title="Étape · Texte et sous-titres">
+  <div class="split" style="grid-template-columns:1fr auto auto;gap:70px">
+    <div>
+      <span class="pill g rv">À vous</span>
+      <h2 class="rv" style="--d:1;margin-top:34px">Texte et sous-titres</h2>
+      <ol class="steps sm g mt3 rv" style="--d:2">
+        <li><span>Texte › Ajouter du texte<small>L'accroche, sur les 2 premières secondes, au tiers haut</small></span></li>
+        <li><span>Texte › Sous-titres automatiques<small>Pour les vidéos où l'on parle</small></span></li>
+        <li><span>Relisez chaque mot</span></li>
+      </ol>
+    </div>
+    <div class="phone rv" style="--d:3" data-video="media/texte.mp4" data-img="assets/img/portrait.jpg" data-tool="Texte" data-txt="La pause café, version pro" data-sub="Un vrai café, une vraie vidéo"></div>
+    <div class="timer rv" style="--d:4;width:400px;padding:40px" data-sec="240"><div class="t-lbl">Chrono</div><div class="t-d" style="font-size:120px">04:00</div><div class="t-bar"><i></i></div><div class="t-h">Clic ou T</div></div>
+  </div>
+  <aside class="notes"><p>L'accroche du café peut être drôle : « La pause café, version pro ». Le texte reste hors des zones rouges (chapitre 1).</p><p>Les sous-titres automatiques font des fautes sur les noms propres : UEM devient souvent « U.E.M. » ou « you m ».</p></aside>
+</section>
+
+<section class="slide" data-ch="c6" data-title="Tips 7 · Keyframes">
+  <div class="split" style="grid-template-columns:auto 1fr">
+    <div class="phone rv" data-video="media/tips7.mp4" data-img="assets/img/lampadaire.jpg" data-tool="Modifier" data-badge="◆ Keyframe"></div>
+    <div>
+      <span class="pill rv" style="--d:1">Tips #7</span>
+      <p class="it rv" style="--d:2;margin-top:30px">Les keyframes</p>
+      <ol class="steps mt3 rv" style="--d:3">
+        <li><span>Ligne blanche au début du plan › losange ◆</span></li>
+        <li><span>Ligne blanche à la fin du plan › agrandissez l'image avec deux doigts</span></li>
+        <li><span>CapCut crée le mouvement entre les deux</span></li>
+      </ol>
+      <p class="lead mt2 rv" style="--d:4">Un zoom lent sur un plan fixe&nbsp;: l'effet « documentaire ».</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Démo seulement, pas d'exercice : c'est le bonus pour ceux qui ont fini en avance.</p></aside>
+</section>
+
+<section class="slide" data-ch="c6" data-title="6 fonctions">
+  <span class="kicker rv">Les fonctions qui sauvent</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">Six boutons à connaître</h2>
+  <div class="g3 mt3" style="flex:1">
+    <div class="card rv" style="--d:2"><h3>Réduire le bruit</h3><span class="path small">Audio › Réduire le bruit</span></div>
+    <div class="card rv" style="--d:3"><h3>Extraire le son</h3><span class="path small">Audio › Extraits</span></div>
+    <div class="card rv" style="--d:4"><h3>Stabiliser</h3><span class="path small">Plan › Stabiliser</span></div>
+    <div class="card rv" style="--d:5"><h3>Ajustement auto</h3><span class="path small">Ajuster › Auto</span></div>
+    <div class="card rv" style="--d:6"><h3>Fond flou</h3><span class="path small">Toile › Flou</span><p class="mt1">Pour un plan horizontal dans une vidéo verticale.</p></div>
+    <div class="card rv" style="--d:7"><h3>Vitesse</h3><span class="path small">Plan › Vitesse</span><p class="mt1">Ralenti ou accéléré.</p></div>
+  </div>
+  <aside class="notes"><p>« Réduire le bruit » sur un plan tourné près de la machine à café : effet garanti.</p></aside>
+</section>
+
+<section class="slide" data-ch="c6" data-title="Étape · Exporter">
+  <div class="split">
+    <div>
+      <h2 class="rv" style="--d:1">Exporter</h2>
+      <ol class="steps g mt3 rv" style="--d:2">
+        <li><span>En haut : 4K, 60 à 120 i/s</span></li>
+        <li><span>La flèche « Exporter »</span></li>
+        <li><span>La vidéo est dans votre galerie</span></li>
+      </ol>
+      <p class="it s mt3 rv" style="--d:3">N'oubliez pas d'enlever le logo en outro.</p>
+    </div>
+    <div class="timer rv" style="--d:3" data-sec="120"><div class="t-lbl">Chrono</div><div class="t-d">02:00</div><div class="t-bar"><i></i></div><div class="t-h">Clic ou T pour lancer</div></div>
+  </div>
+  <aside class="notes"><p>Projette 1 ou 2 vidéos (volontaires). Applaudissements obligatoires.</p><p>Le projet reste dans CapCut : on peut toujours le rouvrir et le modifier.</p></aside>
+</section>
+
+<!-- Ch7 -->
+<section class="slide" data-ch="c7" data-title="Ch.7 · Intro">
+  <div class="chap">
+    <div class="big-num outline rv">07</div>
+    <div>
+      <span class="kicker g rv" style="--d:1">Partie 2 · Chapitre 7</span>
+      <h1 class="rv" style="--d:2;margin-top:20px;font-size:96px">La mission</h1>
+      <p class="it s rv" style="--d:3;margin-top:24px">Vidéo en équipe.</p>
+      <div class="meta rv" style="--d:4" data-meta="c7"></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Trois équipes de deux, tirées au sort. Tu passes d'une équipe à l'autre en coach.</p></aside>
+</section>
+
+<section class="slide center" data-ch="c7" data-title="Contraintes">
+  <span class="kicker rv">Le cahier des charges</span>
+  <div class="row mt3" style="gap:30px;justify-content:center">
+    <span class="pill rv" style="--d:1;font-size:46px;padding:22px 60px">20 s</span>
+    <span class="pill rv" style="--d:2;font-size:46px;padding:22px 60px">9:16</span>
+    <span class="pill rv" style="--d:3;font-size:46px;padding:22px 60px">Sous-titres</span>
+  </div>
+  <div class="row mt2" style="gap:30px;justify-content:center">
+    <span class="pill rv" style="--d:4;font-size:46px;padding:22px 60px">1 transition</span>
+    <span class="pill g rv" style="--d:5;font-size:46px;padding:22px 60px">Carton de fin UEM</span>
+  </div>
+  <p class="it s rv mt4" style="--d:6">Et au moins 5 plans différents.</p>
+  <aside class="notes"><p>Le carton de fin (logo UEM + « Belles fêtes ») est envoyé par AirDrop au moment du montage. Il donne une cohérence aux 3 vidéos.</p></aside>
+</section>
+
+<section class="slide mis" data-ch="c7" data-title="Les équipes">
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div><span class="kicker rv">Trois vidéos</span><h2 class="rv" style="--d:1;margin-top:24px">Les équipes</h2></div>
+  </div>
+  <div class="g3 mt3">
+    <div class="card rv" style="--d:3"><span class="mn">Équipe 1</span><div class="who">Fabio</div></div>
+    <div class="card rv" style="--d:4"><span class="mn">Équipe 2</span><div class="who">Gaspard & Lisa</div></div>
+    <div class="card rv" style="--d:5"><span class="mn">Équipe 3</span><div class="who">Lucie & Isabelle</div></div>
+  </div>
+  <div class="mt3 rv" style="--d:6">
+    <span class="tag">Des idées, si besoin · sujet libre</span>
+    <ul class="dolist ok mt1" style="gap:14px;font-size:30px">
+      <li><span><b>Le relais des vœux</b> · un objet passe de main en main, d'étage en étage</span></li>
+      <li><span><b>Interview courte</b> · 20 s, les questions en texte à l'écran</span></li>
+      <li><span><b>Les coulisses</b> · un étage par geste : une porte, un clavier, un croquis</span></li>
+      <li><span><b>Le studio photo</b> · un portrait ou une interview au calme</span></li>
+    </ul>
+  </div>
+  <aside class="notes"><p>Équipes fixées : Fabio ; Gaspard et Lisa ; Lucie et Isabelle.</p><p>Les idées sont des pistes : chaque équipe est libre de son sujet, tant qu'elle respecte le cahier des charges.</p></aside>
+</section>
+
+<section class="slide" data-ch="c7" data-title="Tournage">
+  <div style="text-align:center"><span class="pill g rv">Tournage</span></div>
+  <div class="split" style="grid-template-columns:auto auto;gap:120px;justify-content:center;align-items:center;flex:1">
+    <div>
+      <div class="timer rv" style="--d:1" data-sec="1800"><div class="t-lbl">Chrono</div><div class="t-d">30:00</div><div class="t-bar"><i></i></div><div class="t-h">Clic ou T pour lancer</div></div>
+    </div>
+    <ul class="dolist ok rv" style="--d:2;gap:30px;font-size:44px">
+      <li><span><b>−1</b> · Studio photo</span></li>
+      <li><span><b>RDC</b> · Bar</span></li>
+      <li><span><b>1er</b> · Commerciaux</span></li>
+      <li><span><b>2e</b> · Social media, digital, retail</span></li>
+      <li><span><b>3e</b> · Créa</span></li>
+    </ul>
+  </div>
+  <aside class="notes"><p>Lance le chrono et laisse la slide projetée.</p><p>Passe d'une équipe à l'autre : aide sur les cadres et les raccords. Fais signer l'autorisation de diffusion.</p><p>Alerte à 5 min de la fin (le chrono passe au jaune).</p></aside>
+</section>
+
+<section class="slide" data-ch="c7" data-title="Montage">
+  <div class="split">
+    <div>
+      <span class="pill g rv">Montage</span>
+      <h2 class="rv" style="--d:1;margin-top:34px">Un téléphone par équipe</h2>
+      <ol class="steps g mt3 rv" style="--d:2;gap:24px">
+        <li><span>Importer, ordonner, couper</span></li>
+        <li><span>Musique et rythme</span></li>
+        <li><span>Accroche et sous-titres</span></li>
+        <li><span>Une transition, le carton de fin</span></li>
+        <li><span>Exporter, même imparfait</span></li>
+      </ol>
+    </div>
+    <div class="timer rv" style="--d:3" data-sec="1500"><div class="t-lbl">Chrono</div><div class="t-d">25:00</div><div class="t-bar"><i></i></div><div class="t-h">Clic ou T pour lancer</div></div>
+  </div>
+  <aside class="notes"><p>AirDrop du carton de fin à chaque binôme (06_RESSOURCES/Carton-fin-voeux-9x16.png).</p><p>L'un monte, l'autre choisit les plans. À 2 min de la fin : export obligatoire.</p></aside>
+</section>
+
+<!-- Ch8 -->
+<section class="slide" data-ch="c8" data-title="Projection">
+  <div class="chap">
+    <div class="big-num outline rv">08</div>
+    <div>
+      <span class="kicker g rv" style="--d:1">Partie 2 · Chapitre 8</span>
+      <h1 class="rv" style="--d:2;margin-top:20px;font-size:96px">Projection</h1>
+      <p class="it s rv" style="--d:3;margin-top:24px">Pour chaque vidéo&nbsp;:<br>une chose réussie, une chose à améliorer.</p>
+      <div class="meta rv" style="--d:4" data-meta="c8"></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Les binômes envoient leur vidéo sur le téléphone projeté (AirDrop). On regarde les 3 d'affilée, puis une par une avec les retours.</p><p>Commence toujours par le positif.</p></aside>
+</section>
+
+<section class="slide" data-ch="c8" data-title="Vidéos des équipes">
+  <span class="kicker rv">Projection</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">Vos vidéos</h2>
+  <div class="vids rv" style="--d:2;grid-template-columns:repeat(3,minmax(0,1fr))">
+    <div class="vc"><div class="vf"><video src="media/equipes/equipe-1.mp4" controls playsinline preload="metadata" onerror="this.parentNode.classList.add('missing')"></video><div class="ph">Vidéo à venir<br>media/equipes/equipe-1.mp4</div></div><b>Équipe 1 · Fabio</b></div>
+    <div class="vc"><div class="vf"><video src="media/equipes/equipe-2.mp4" controls playsinline preload="metadata" onerror="this.parentNode.classList.add('missing')"></video><div class="ph">Vidéo à venir<br>media/equipes/equipe-2.mp4</div></div><b>Équipe 2 · Gaspard & Lisa</b></div>
+    <div class="vc"><div class="vf"><video src="media/equipes/equipe-3.mp4" controls playsinline preload="metadata" onerror="this.parentNode.classList.add('missing')"></video><div class="ph">Vidéo à venir<br>media/equipes/equipe-3.mp4</div></div><b>Équipe 3 · Lucie & Isabelle</b></div>
+  </div>
+  <aside class="notes"><p>Clic sur une vidéo pour la lancer. Pour chaque vidéo : une chose réussie, une chose à améliorer.</p><p>Fichiers attendus dans media/equipes/ (equipe-1.mp4, equipe-2.mp4, equipe-3.mp4).</p></aside>
+</section>
+
+<section class="slide center" data-ch="c8" data-title="Prix du Public">
+  <span class="kicker rv">Un vote chacun, pas pour son équipe</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">Le Prix du Public</h2>
+  <div class="vote rv" style="--d:2">
+    <div class="card"><span class="tag">Équipe 1</span><div class="vw">Fabio</div><div class="cnt">0</div><div class="ctl"><button data-v="-1">−</button><button data-v="1">+</button></div></div>
+    <div class="card"><span class="tag">Équipe 2</span><div class="vw">Gaspard & Lisa</div><div class="cnt">0</div><div class="ctl"><button data-v="-1">−</button><button data-v="1">+</button></div></div>
+    <div class="card"><span class="tag">Équipe 3</span><div class="vw">Lucie & Isabelle</div><div class="cnt">0</div><div class="ctl"><button data-v="-1">−</button><button data-v="1">+</button></div></div>
+  </div>
+  <aside class="notes"><p>La vidéo gagnante peut être publiée par UEM pour ses vœux.</p></aside>
+</section>
+
+<section class="slide" data-ch="c8" data-title="Le kit à investir">
+  <span class="kicker rv">Pour aller plus loin</span>
+  <h2 class="rv" style="--d:1;margin-top:24px">Le kit à investir</h2>
+  <div class="kit mt3">
+    <div class="kc rv" style="--d:2"><div class="ki"><img src="assets/kit/dji-mic-mini-2.jpg" alt="DJI Mic Mini 2"></div><span class="tag">Le son</span><h3>DJI Mic Mini 2</h3><p>2 micros + récepteur mobile + boîtier de recharge</p><div class="kr"><span>Réf. Amazon B0G39FV1HL</span><b>≈ 79 €</b></div></div>
+    <div class="kc rv" style="--d:3"><div class="ki"><img src="assets/kit/trepied-anxre.jpg" alt="ANXRE Trépied NT79"></div><span class="tag">Le cadre fixe</span><h3>ANXRE Trépied NT79</h3><p>Trépied 180 cm, perche selfie, télécommande</p><div class="kr"><span>Réf. Amazon B0DS24YLFM</span><b>≈ 18 €</b></div></div>
+    <div class="kc rv" style="--d:4"><div class="ki"><img src="assets/kit/lampe-toneof.jpg" alt="TONEOF Lampe selfie"></div><span class="tag">La lumière</span><h3>TONEOF Lampe selfie</h3><p>Rechargeable, clip rotatif 360°, luminosité réglable</p><div class="kr"><span>Réf. Amazon B0FJ5YPT3H</span><b>≈ 20 €</b></div></div>
+    <div class="kc rv" style="--d:5"><div class="ki"><img src="assets/kit/dji-osmo-mobile-8.jpg" alt="DJI Osmo Mobile 8"><span class="kx">Au choix</span></div><span class="tag">La stabilité</span><h3>DJI Osmo Mobile 8</h3><p>Stabilisateur 3 axes, suivi du sujet</p><div class="kr"><span>Réf. Amazon B0GLPQCR51</span><b>≈ 89 €</b></div></div>
+    <div class="kc rv" style="--d:6"><div class="ki"><img src="assets/kit/smallrig-4121.jpg" alt="SmallRig Kit 4121"><span class="kx">Au choix</span></div><span class="tag">La stabilité</span><h3>SmallRig Kit 4121</h3><p>Cage tout-en-un : poignées, supports micro et lampe</p><div class="kr"><span>Réf. Amazon B0BPXQYFW3</span><b>≈ 101 €</b></div></div>
+  </div>
+  <p class="small mu rv mt2" style="--d:8">Prix indicatifs relevés sur Amazon le 1er décembre 2026.</p>
+  <aside class="notes"><p>Stabilisateur : DJI Osmo Mobile 8 (motorisé, suit le sujet) ou SmallRig 4121 (cage manuelle, permet de fixer micro et lampe). L'un ou l'autre suffit.</p><p>Le micro DJI se branche directement sur le téléphone (récepteur mobile USB-C ou Lightning selon la version).</p></aside>
+</section>
+
+<section class="slide" data-ch="c8" data-title="Bonus · Vlog retour">
+  <div class="split" style="grid-template-columns:1fr auto;align-items:center;flex:1">
+    <div>
+      <span class="pill g rv">Bonus</span>
+      <h2 class="rv" style="--d:1;margin-top:34px">Le vlog<br>du retour</h2>
+      <p class="it s rv" style="--d:2;margin-top:24px">Strasbourg › Metz</p>
+      <p class="lead rv mt2" style="--d:3">Défi relevé haut la main&nbsp;!</p>
+    </div>
+    <div class="vids rv" style="--d:3;margin-top:0;height:640px;width:360px">
+      <div class="vc" style="max-height:640px"><div class="vf"><video src="media/bonus/vlog-retour.mp4" controls playsinline preload="metadata" onerror="this.parentNode.classList.add('missing')"></video><div class="ph">Vidéo à venir</div></div></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Vlog tourné au retour Strasbourg › Metz (2 min). Clic sur la vidéo pour la lancer.</p></aside>
+</section>
+
+<section class="slide center" data-ch="c8" data-title="Merci">
+  <p class="it rv" style="font-size:150px">Une question&nbsp;?</p>
+  <div class="rv mt3" style="--d:2">
+    <div style="font:800 64px/1.1 var(--f)">Merve Gunduz</div>
+    <div style="font:500 24px var(--mono);color:var(--mu);letter-spacing:.14em;margin-top:16px">CHEFFE DE PROJET SOCIAL MEDIA ET INFLUENCE</div>
+    <div style="font:500 36px var(--f);margin-top:36px">m.gunduz@novembre.com &nbsp;·&nbsp; 07 83 77 94 90</div>
+  </div>
+  <aside class="notes"><p>Fin.</p></aside>
+</section>
+
+</div>
+<div class="stage" id="hud"><div class="bar"></div><div class="lbl"><span></span><span></span></div></div>
+</div>
+
+<div class="ov" id="som">
+  <h2>Sommaire</h2>
+  <div class="som"></div>
+  <div class="keys">
+    <span><kbd>→</kbd>Suivant (ou espace)</span><span><kbd>←</kbd>Précédent</span>
+    <span><kbd>P</kbd>Vue présentateur</span><span><kbd>F</kbd>Plein écran</span>
+    <span><kbd>T</kbd>Lancer / pause du chrono</span><span><kbd>0</kbd>Remettre le chrono à zéro</span>
+    <span><kbd>R</kbd>Révéler la réponse</span><span><kbd>B</kbd>Écran noir</span>
+    <span><kbd>G</kbd>Sommaire</span><span><kbd>Échap</kbd>Fermer</span>
+  </div>
+</div>
+<div id="black"></div>
+<div id="hint">G : sommaire et raccourcis</div>
+
+<div id="pv">
+  <div class="ph">
+    <div class="ck" id="pvClock">--:--</div>
+    <div><div class="el" id="pvEl">0:00:00</div><div class="plan" id="pvPlan"></div></div>
+    <div class="stat" id="pvStat">—</div>
+    <div style="text-align:right"><div style="font:700 22px var(--f)" id="pvTitle"></div><div class="plan" id="pvCh"></div></div>
+  </div>
+  <div class="box cur" id="pvCur"><span class="lab">Projeté</span></div>
+  <div class="right">
+    <div class="box nxt" id="pvNext"><span class="lab">Suivant</span></div>
+    <div class="nt"><h4>Notes</h4><div id="pvNotes"></div></div>
+  </div>
+  <div class="pf">
+    <button data-k="ArrowLeft">← Précédent</button><button data-k="ArrowRight">Suivant →</button>
+    <button data-k="t">Chrono ▶︎ / ❚❚</button><button data-k="0">Chrono ↺</button><button data-k="r">Révéler</button><button data-k="b">Écran noir</button>
+    <button id="pvReset">Remettre la séance à 0</button>
+    <span class="pos" id="pvPos"></span>
+    <span class="tm" id="pvTimer"></span>
+  </div>
+</div>
+
+<script>
+/* ================= RÉGLAGES ================= */
+const START = "09:00";               // heure de début de la séance
+const NAMES = ["Lucie","Isabelle","Lisa","Ronald","Gaspard","Fabio","Jean-Louis","Valérie"];
+const CHAPTERS = [
+  {id:"c0",   part:0, n:"",  title:"Accueil",                    dur:15},
+  {id:"c1",   part:1, n:"1", title:"Les règles du jeu",          dur:12},
+  {id:"c2",   part:1, n:"2", title:"Tourner avec son téléphone", dur:18},
+  {id:"c3",   part:1, n:"3", title:"Raconter en 5 plans",        dur:18},
+  {id:"c4",   part:1, n:"4", title:"Le kit salon",               dur:12},
+  {id:"c5",   part:2, n:"5", title:"On tourne ensemble",         dur:12},
+  {id:"pause",part:2, n:"",  title:"Tournage démo et pause café", dur:20},
+  {id:"c6",   part:2, n:"6", title:"Montage avec CapCut", dur:25},
+  {id:"c7",   part:2, n:"7", title:"La mission", dur:60},
+  {id:"c8",   part:2, n:"8", title:"Projection",        dur:15},
+];
+/* ============================================ */
+
+const PRES = location.hash.startsWith("#presenter");
+const $ = (s,r=document)=>r.querySelector(s), $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const slides = $$("#stage > .slide");
+const pad = n=>String(n).padStart(2,"0");
+const toMin = s=>{const [h,m]=s.split(":").map(Number);return h*60+m};
+const fmtH = m=>`${Math.floor(m/60)}h${pad(m%60)}`;
+const fmtS = s=>`${pad(Math.floor(s/60))}:${pad(Math.floor(s%60))}`;
+let acc = toMin(START);
+CHAPTERS.forEach(c=>{c.start=acc;c.off=acc-toMin(START);acc+=c.dur;c.end=acc});
+const CH = Object.fromEntries(CHAPTERS.map(c=>[c.id,c]));
+const PARTS = {0:"",1:"Partie 1 · Comprendre",2:"Partie 2 · Pratiquer"};
+
+/* --- contenus calculés --- */
+function buildProg(){
+  const el = $("#prog"); if(!el) return;
+  const col = (p,label)=>{
+    const cs = CHAPTERS.filter(c=>c.part===p);
+    const tot = cs.reduce((a,c)=>a+c.dur,0);
+    return `<div><h3>${label}</h3><ol>${cs.map(c=>`<li><span class="c">${c.n?"Ch."+c.n:"☕"}</span><span>${c.title}</span></li>`).join("")}</ol>${p===2?`<div class="px">Questions et clôture</div>`:""}</div>`;
+  };
+  el.innerHTML = col(1,"Partie 1 · Comprendre")+col(2,"Partie 2 · Pratiquer");
+}
+function buildMeta(){
+  $$("[data-meta]").forEach(el=>{const c=CH[el.dataset.meta];el.innerHTML=`<span><b>⏱ ${c.dur} min</b></span><span>${fmtH(c.start)} → ${fmtH(c.end)}</span>`});
+  $$("[data-chlist]").forEach(el=>{el.innerHTML=CHAPTERS.filter(c=>c.part==el.dataset.chlist).map(c=>`<div><span>CH.${c.n}</span><b>${c.title}</b></div>`).join("")});
+  
+}
+function buildPhones(){
+  $$(".phone").forEach(p=>{
+    const d=p.dataset, img=d.img||"assets/img/conference.jpg";
+    const thumbs=["conference","mains","portrait","office","ruban"].map(n=>`assets/img/${n}.jpg`);
+    const clips=thumbs.map((t,i)=>`<i style="width:${[70,54,62,48,66][i]}px;background-image:url(${t})"></i>`).join("");
+    const beats=d.beats?Array.from({length:14},()=>`<i class="beat" style="margin-right:${18}px"></i>`).join(""):"";
+    const tools=["Modifier","Audio","Texte","Effets","Légendes"];
+    const tool=d.tool||"Modifier";
+    const tl=tools.includes(tool)?tools:["Fractionner","Vitesse","Volume",tool==="Fractionner"?"Supprimer":tool,"Plus"];
+    p.innerHTML=`<div class="scr"><div class="cc">
+      <div class="top"><span>✕</span><span>1080P</span><span class="exp">Exporter</span></div>
+      <div class="pv" style="background-image:url(${img})">${d.txt?`<div class="txt">${d.txt}</div>`:""}${d.sub?`<div class="sub">${d.sub}</div>`:""}</div>
+      <div class="ctr"><span>00:03 / 00:14</span><span>▶</span><span>↶ ↷</span></div>
+      <div class="tl"><div class="trk ${d.sel?"sel":""}">${clips}</div><div class="trk tx"><i style="width:120px"></i></div><div class="trk au" style="position:relative"><i style="width:330px"></i></div>${beats?`<div class="trk" style="height:8px;margin-top:-4px">${beats}</div>`:""}</div>
+      <div class="tools">${tl.map(t=>`<span class="${t===tool?"on":""}">${t}</span>`).join("")}</div>
+    </div>${d.video?`<video muted loop playsinline preload="metadata"></video>`:""}</div>${d.badge?`<span class="badge">${d.badge}</span>`:""}${d.video?`<span class="slot">${d.video}</span>`:""}`;
+    if(d.video && !PRES){const v=$("video",p);v.addEventListener("loadeddata",()=>p.classList.add("has-video"));v.src=d.video;}
+  });
+}
+
+/* --- navigation --- */
+let idx = 0;
+function fit(){document.documentElement.style.setProperty("--s",Math.min(innerWidth/1920,innerHeight/1080))}
+function chOf(i){return CH[slides[i].dataset.ch]}
+function go(i,fromRemote){
+  i=Math.max(0,Math.min(slides.length-1,i));
+  if(i!==idx){$$("video",slides[idx]).forEach(v=>v.pause())}
+  idx=i;
+  slides.forEach((s,k)=>s.classList.toggle("on",k===i));
+  $$("video",slides[i]).forEach(v=>{v.currentTime=0;v.play().catch(()=>{})});
+  if(!PRES) history.replaceState(null,"","#"+(i+1));
+  if(i>0 && !sessionStart){sessionStart=Date.now();save()}
+  hud(); send();
+}
+function fragStep(dir){
+  const fr=$$(".frag",slides[idx]);
+  if(dir>0){const n=fr.find(f=>!f.classList.contains("shown"));if(n){n.classList.add("shown");send();return true}}
+  else{const s=fr.filter(f=>f.classList.contains("shown"));if(s.length){s.at(-1).classList.remove("shown");send();return true}}
+  return false;
+}
+function next(){if(!fragStep(1))go(idx+1)}
+function prev(){if(!fragStep(-1))go(idx-1)}
+
+function hud(){
+  const h=$("#hud"); const c=chOf(idx);
+  h.classList.toggle("hide",idx===0);
+  const bar=$(".bar",h);
+  if(!bar.children.length) bar.innerHTML=CHAPTERS.map(c=>`<div class="seg ${c.id==="pause"?"pause":""}" style="flex:${c.dur}"><i></i></div>`).join("");
+  const ci=CHAPTERS.indexOf(c);
+  const inCh=slides.map((s,k)=>k).filter(k=>slides[k].dataset.ch===c.id);
+  const pos=inCh.indexOf(idx);
+  [...bar.children].forEach((seg,k)=>{seg.className="seg"+(CHAPTERS[k].id==="pause"?" pause":"")+(k<ci?" done":k===ci?" cur":"");const w=k<ci?100:k===ci?((pos+1)/inCh.length*100):0;$("i",seg).style.width=w+"%"});
+  const l=$$(".lbl span",h);
+  l[0].innerHTML=c.part?`${PARTS[c.part]} &nbsp;/&nbsp; <b>Ch.${c.n} ${c.title}</b>`:`<b>${c.title}</b>`;
+  l[1].textContent=`${idx+1} / ${slides.length}`;
+}
+
+/* --- chronos --- */
+const T=new Map();
+function tstate(el){if(!T.has(el))T.set(el,{total:+el.dataset.sec,rem:+el.dataset.sec,run:false,last:0});return T.get(el)}
+function tdraw(el){
+  const s=tstate(el);
+  $(".t-d",el).textContent=fmtS(Math.ceil(s.rem));
+  $(".t-bar i",el).style.transform=`scaleX(${s.rem/s.total})`;
+  el.classList.toggle("run",s.run);
+  el.classList.toggle("warn",s.rem>0&&s.rem<=Math.min(300,s.total*.2));
+  el.classList.toggle("end",s.rem<=0);
+  const h=$(".t-h",el);
+  h.textContent=s.rem<=0?"Temps écoulé !":s.run?(h.dataset.txt||"Clic pour pause"):(s.rem<s.total?"En pause · clic pour reprendre":(h.dataset.txt||"Clic ou T pour lancer"));
+}
+function ttoggle(el){const s=tstate(el);if(s.rem<=0){s.rem=s.total}s.run=!s.run;s.last=performance.now();tdraw(el);send()}
+function treset(el){const s=tstate(el);s.run=false;s.rem=s.total;tdraw(el);send()}
+function curTimer(){return $(".timer",slides[idx])}
+setInterval(()=>{const now=performance.now();T.forEach((s,el)=>{if(s.run){s.rem=Math.max(0,s.rem-(now-s.last)/1000);s.last=now;if(s.rem<=0)s.run=false;tdraw(el)}});if(!PRES)send(true)},250);
+
+/* --- interactions --- */
+function reveal(){
+  const s=slides[idx];
+  if(s.classList.contains("quiz"))s.classList.toggle("revealed");
+  $$(".ss",s).forEach(x=>x.classList.toggle("revealed"));
+  $$(".frag",s).forEach(f=>f.classList.add("shown"));
+  send();
+}
+function bindInteractions(){
+  $$(".timer").forEach(el=>{tdraw(el);el.addEventListener("click",()=>ttoggle(el));el.addEventListener("dblclick",e=>{e.preventDefault();treset(el)})});
+  $$(".check li").forEach(li=>li.addEventListener("click",()=>li.classList.toggle("done")));
+  $$(".quiz .opt").forEach(o=>o.addEventListener("click",()=>{$$(".opt",o.parentNode).forEach(x=>x.classList.remove("sel"));o.classList.add("sel")}));
+  $$(".ss .it-c").forEach(c=>c.addEventListener("click",()=>c.classList.toggle("ans")));
+  $$(".bingo button").forEach(b=>b.addEventListener("click",()=>b.classList.toggle("done")));
+  const showTeams=t=>{
+    $$("[data-who]").forEach((w,k)=>w.textContent=t?t[k]:"?");
+    $$("[data-vote-who]").forEach((w,k)=>w.textContent=t?t[k]:"");
+    try{if(t)localStorage.setItem("uemTeams",JSON.stringify(t));else localStorage.setItem("uemTeams","null")}catch(e){}
+  };
+  $$("[data-draw]").forEach(b=>b.addEventListener("click",()=>{
+    const a=NAMES.filter(n=>n!=="Jean-Louis"&&n!=="Valérie").sort(()=>Math.random()-.5);
+    showTeams([0,1,2].map(k=>a[2*k]+" & "+a[2*k+1]));
+  }));
+  $$("[data-undraw]").forEach(b=>b.addEventListener("click",()=>showTeams(null)));
+  $$(".vote .ctl button").forEach(b=>b.addEventListener("click",()=>{
+    const c=$(".cnt",b.closest(".card"));c.textContent=Math.max(0,+c.textContent+ +b.dataset.v);
+    const cards=$$(".vote .card"),mx=Math.max(...cards.map(x=>+$(".cnt",x).textContent));
+    cards.forEach(x=>x.classList.toggle("lead",mx>0&&+$(".cnt",x).textContent===mx));
+  }));
+}
+
+/* --- sommaire --- */
+function buildSom(){
+  $("#som .som").innerHTML=slides.map((s,k)=>{const c=CH[s.dataset.ch];return `<button data-go="${k}"><span>${k+1} · ${c.n?"Ch."+c.n:c.title}</span><b>${s.dataset.title||""}</b></button>`}).join("");
+  $$("#som [data-go]").forEach(b=>b.addEventListener("click",()=>{go(+b.dataset.go);toggleSom(false)}));
+}
+function toggleSom(on){const o=$("#som");on=on??!o.classList.contains("open");o.classList.toggle("open",on);if(on){$$("#som [data-go]").forEach(b=>b.classList.toggle("cur",+b.dataset.go===idx));$("#som .cur")?.scrollIntoView({block:"center"})}}
+
+/* --- clavier --- */
+function key(k){
+  if(k==="ArrowRight"||k===" "||k==="PageDown"||k==="Enter")next();
+  else if(k==="ArrowLeft"||k==="PageUp"||k==="Backspace")prev();
+  else if(k==="Home")go(0);else if(k==="End")go(slides.length-1);
+  else if(k==="t"||k==="T"){const t=curTimer();t&&ttoggle(t)}
+  else if(k==="0"){const t=curTimer();t&&treset(t)}
+  else if(k==="r"||k==="R")reveal();
+  else if(k==="b"||k==="B"){$("#black").classList.toggle("on");send()}
+  else if(k==="g"||k==="G")toggleSom();
+  else if(k==="Escape"){toggleSom(false);$("#black").classList.remove("on")}
+  else if(k==="f"||k==="F"){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}
+  else if(k==="p"||k==="P")openPresenter();
+  else return false;
+  return true;
+}
+
+/* --- séance + vue présentateur --- */
+let sessionStart=0, pwin=null;
+try{sessionStart=+localStorage.getItem("uem-session")||0}catch(e){}
+function save(){try{localStorage.setItem("uem-session",String(sessionStart))}catch(e){}}
+function openPresenter(){pwin=window.open(location.pathname+"#presenter","uem-presenter","width=1400,height=860");setTimeout(()=>send(),600)}
+let lastSent="";
+function send(quiet){
+  if(PRES||!pwin||pwin.closed)return;
+  const t=curTimer(),ts=t?tstate(t):null;
+  const msg={type:"state",idx,start:sessionStart,black:$("#black").classList.contains("on"),
+    frags:$$(".frag",slides[idx]).filter(f=>f.classList.contains("shown")).length,
+    timer:ts?{rem:ts.rem,run:ts.run,total:ts.total}:null};
+  const j=JSON.stringify(msg); if(quiet&&j===lastSent)return; lastSent=j;
+  pwin.postMessage(msg,"*");
+}
+addEventListener("message",e=>{
+  const d=e.data||{};
+  if(!PRES){
+    if(d.type==="key")key(d.key);
+    if(d.type==="hello"){pwin=e.source;send()}
+    if(d.type==="reset"){sessionStart=Date.now();save();send()}
+  } else if(d.type==="state") renderPresenter(d);
+});
+
+/* presenter */
+let P={idx:-1,start:0,timer:null};
+function cloneInto(box,i,frags){
+  $$(".clone",box).forEach(n=>n.remove());
+  if(i>=slides.length){return}
+  const w=document.createElement("div");w.className="clone";
+  const s=slides[i].cloneNode(true);s.classList.add("on");
+  if(frags===undefined)s.classList.add("allfrags");else $$(".frag",s).forEach((f,k)=>f.classList.toggle("shown",k<frags));
+  w.appendChild(s);box.appendChild(w);
+  const r=box.getBoundingClientRect();w.style.transform=`scale(${r.width/1920})`;
+}
+function renderPresenter(d){
+  const changed=d.idx!==P.idx||d.frags!==P.frags;
+  P=d;
+  if(changed){
+    cloneInto($("#pvCur"),d.idx,d.frags);cloneInto($("#pvNext"),d.idx+1);
+    $("#pvNotes").innerHTML=$(".notes",slides[d.idx])?.innerHTML||"<p class='mu'>—</p>";
+    const c=chOf(d.idx);
+    $("#pvTitle").textContent=slides[d.idx].dataset.title||"";
+    $("#pvCh").textContent=(c.n?`Ch.${c.n} · `:"")+c.title+` · prévu ${fmtH(c.start)} → ${fmtH(c.end)}`;
+    $("#pvPos").textContent=`${d.idx+1} / ${slides.length}`;
+  }
+  $("#pvCur").style.outline=d.black?"3px solid var(--no)":"none";
+  tickPresenter();
+}
+function tickPresenter(){
+  const now=new Date();$("#pvClock").textContent=`${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  if(P.idx<0)return;
+  const c=chOf(P.idx);
+  if(P.start){
+    const el=(Date.now()-P.start)/1000;
+    $("#pvEl").textContent=`${Math.floor(el/3600)}:${pad(Math.floor(el/60)%60)}:${pad(Math.floor(el%60))} écoulé`;
+    const m=el/60, st=$("#pvStat");
+    $("#pvPlan").textContent=`Prévu à ce chapitre : ${c.off}' → ${c.off+c.dur}'`;
+    if(m>c.off+c.dur){st.className="stat late";st.textContent=`En retard de ${Math.round(m-c.off-c.dur)} min`}
+    else if(m<c.off-2){st.className="stat early";st.textContent=`En avance de ${Math.round(c.off-m)} min`}
+    else{st.className="stat ok";st.textContent="Dans les temps"}
+  } else {$("#pvEl").textContent="Séance non démarrée";$("#pvStat").className="stat";$("#pvStat").textContent="—"}
+  $("#pvTimer").textContent=P.timer?`⏱ ${fmtS(Math.ceil(P.timer.rem))}${P.timer.run?" ▶︎":" ❚❚"}`:"";
+}
+
+/* --- init --- */
+document.addEventListener("click",e=>{const b=e.target.closest("button");b&&b.blur()});
+buildProg();buildMeta();buildPhones();buildSom();bindInteractions();
+if(PRES){
+  document.body.classList.add("presenter");document.title="Présentateur · Masterclass UEM";
+  const tell=m=>window.opener&&window.opener.postMessage(m,"*");
+  addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey)return;e.preventDefault();tell({type:"key",key:e.key})});
+  $$("#pv [data-k]").forEach(b=>b.addEventListener("click",()=>tell({type:"key",key:b.dataset.k})));
+  $("#pvReset").addEventListener("click",()=>{if(confirm("Remettre le chrono de séance à zéro ?"))tell({type:"reset"})});
+  addEventListener("resize",()=>{const i=P.idx;P.idx=-1;renderPresenter({...P,idx:i})});
+  setInterval(tickPresenter,1000);
+  tell({type:"hello"});
+  renderPresenter({type:"state",idx:0,start:0,frags:0,timer:null});
+  if(!window.opener)$("#pvNotes").innerHTML="<p>Ouvre cette vue depuis la présentation avec la touche <b>P</b>.</p>";
+} else {
+  fit();addEventListener("resize",fit);
+  const h=parseInt(location.hash.slice(1));idx=-1;go(isNaN(h)?0:h-1);
+  addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(key(e.key))e.preventDefault()});
+  setTimeout(()=>{$("#hint").style.opacity=0},6000);
+}
+</script>
+</body>
+</html>
